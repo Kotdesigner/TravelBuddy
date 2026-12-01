@@ -1,41 +1,46 @@
 <script>
   // Beim Öffnen leuchtet einmal fein die Temperatur am rechten Rand auf. Je höher die Zahl steht,
-  // desto wärmer ist es. Nur mit frischem Wert vom Standort, sonst bleibt der Rand ruhig.
-  import { meinePosition } from './warnlage-dienst.js'
+  // desto wärmer ist es. Es gilt der echte Standort; ohne den ein Stopp aus der heutigen Etappe.
+  // Bewusst nicht meinePosition aus warnlage-dienst.js: dort zählt im Testmodus ein ausgedachter
+  // Ort, und der soll die echte Temperatur nicht überschreiben.
+  import { standort } from './standort.js'
   import { effekte } from './effekte.js'
   import { online } from './netz.js'
   import { temperaturJetzt, tempHoehe, tempFarbe } from './stimmung.js'
   import { reisen, gesamtStart } from './userdata.js'
-  import { etappenMitDatum } from './plan.js'
+  import { ortFuerTag } from './plan.js'
   import { heuteTag } from './heute.js'
 
   const FRIST = 60000, PAUSE = 600000, GPS_WARTEN = 5000
   let wert = $state(null), lauf = $state(0)
-  let offenSeit = Date.now(), fertig = false, wegSeit = 0, fragt = false
+  let offenSeit = Date.now(), fertig = false, wegSeit = 0, fragt = false, vomStandort = false
 
-  async function versuche(pos) {
-    if (fertig || fragt || !pos || !$online || !$effekte.temperatur || Date.now() - offenSeit > FRIST) return
+  // Der echte Standort löst einen Ersatzwert auch dann noch ab, wenn das GPS erst spät kommt.
+  // Vorher war nach dem ersten Wert Schluss, und auf dem Telefon gewann fast immer der Ersatz.
+  async function versuche(pos, echt = false) {
+    if (fragt || !pos || !$online || !$effekte.temperatur || Date.now() - offenSeit > FRIST) return
+    if (fertig && (vomStandort || !echt)) return
     fragt = true
     const t = await temperaturJetzt(pos)
     fragt = false
-    if (t == null || fertig) return
-    fertig = true
+    if (t == null || (fertig && (vomStandort || !echt))) return
+    fertig = true; vomStandort = echt
     wert = Math.round(t); lauf++
   }
-  // Ohne GPS (Safari gibt es unter http://localhost nicht her) gilt der erste Stopp der
-  // laufenden oder nächsten Etappe. Dem echten Standort bleibt ein kurzer Vorsprung.
-  const ersatz = $derived(etappenMitDatum($reisen, $gesamtStart).find((e) => e.bis >= $heuteTag)?.reise.stops?.find((s) => s.lat != null) || null)
+  // Ohne GPS (Safari gibt es unter http://localhost nicht her) gilt ein Stopp aus der Etappe,
+  // in der heute liegt. Dem echten Standort bleibt ein kurzer Vorsprung, und er darf nachkommen.
+  const ersatz = $derived(ortFuerTag($reisen, $gesamtStart, $heuteTag))
   $effect(() => {
-    const p = $meinePosition, e = ersatz
-    if (p) { versuche(p); return }
+    const p = $standort, e = ersatz
+    if (p) { versuche(p, true); return }
     if (!e) return
-    const warten = setTimeout(() => versuche({ lat: e.lat, lon: e.lon }), GPS_WARTEN)
+    const warten = setTimeout(() => versuche(e), GPS_WARTEN)
     return () => clearTimeout(warten)
   })
   $effect(() => {
     const sicht = () => {
       if (document.hidden) { wegSeit = Date.now(); return }
-      if (wegSeit && Date.now() - wegSeit >= PAUSE) { offenSeit = Date.now(); fertig = false; const e = ersatz; versuche($meinePosition || (e && { lat: e.lat, lon: e.lon })) }
+      if (wegSeit && Date.now() - wegSeit >= PAUSE) { offenSeit = Date.now(); fertig = false; vomStandort = false; versuche($standort || ersatz, !!$standort) }
     }
     document.addEventListener('visibilitychange', sicht)
     return () => document.removeEventListener('visibilitychange', sicht)

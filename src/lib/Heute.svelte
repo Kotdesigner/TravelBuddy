@@ -5,7 +5,7 @@
   // noch zu erledigen ist. Unterwegs: welcher Tag, welche Etappe, was heute und morgen
   // gebucht ist, und der Knopf, um den Tag ins Logbuch zu schreiben.
   import { reisen, gesamtStart, buchungen, wanderungen, journal, vorbereitung, istAn, neuerJournalEintrag } from './userdata.js'
-  import { etappenMitDatum, reiseStatus, plusTage, ymd, routenDerEtappe, tageZwischen, eintragTage, deckt } from './plan.js'
+  import { etappenMitDatum, reiseStatus, plusTage, ymd, routenDerEtappe, ortFuerTag, tageZwischen, eintragTage, deckt } from './plan.js'
   import { mitWochentag, tagMonatJahr, tageText, bereich, zahl } from './format.js'
   import { katInfo } from './reisekalender.js'
   import { STATUS_MAP } from './wanderungen-daten.js'
@@ -43,11 +43,10 @@
   const termine = $derived(($buchungen?.events || []).filter((b) => terminGilt(b)))
   const am = (d) => termine.filter((b) => b.datum === d)
   const naechste = $derived(termine.filter((b) => b.datum >= heute).sort((a, b) => a.datum.localeCompare(b.datum)).slice(0, 3))
-  // Ohne Standort gilt der erste Stopp der laufenden oder nächsten Etappe
-  const fotoOrt = $derived.by(() => {
-    const st = (s.etappe?.reise || eintraege.find((e) => e.bis >= heute)?.reise)?.stops?.find((x) => x.lat != null)
-    return st ? { lat: st.lat, lon: st.lon, name: st.name } : null
-  })
+  // Ohne Standort gilt ein Stopp der Etappe, in der heute liegt, notfalls aus ihren Routen
+  // (ortFuerTag in plan.js, dieselbe Regel wie für die Temperatur am Rand). Vorher blieb der
+  // Fotoort leer, sobald die laufende Etappe ihre Stopps nur in den Routen hatte.
+  const fotoOrt = $derived(ortFuerTag($reisen, $gesamtStart, heute))
   // Fun Facts ohne Standort: erster Stopp mit Koordinaten in den Routen der heutigen Etappe, sonst wie das Foto
   const faktOrt = $derived.by(() => {
     for (const r of routenJetzt) { const st = (r.stops || []).find((x) => x?.lat != null); if (st) return { lat: st.lat, lon: st.lon, name: st.name } }

@@ -132,6 +132,27 @@ export const etappenAm = (eintraege, datum) => eintraege.filter((x) => datum >= 
 // V16: Ideen (`idee: true`) zählen nirgends mit. Sie stehen nur in der Etappe unter „Ideen“ (abschnitte.js)
 export const routenDerEtappe = (reisen, etappeId) => (reisen || []).filter((r) => istRoute(r) && r.etappeId === etappeId && !r.idee)
 
+/**
+ * Welcher Ort gilt an diesem Tag, solange kein echter Standort da ist? Gebraucht für die
+ * Temperatur am Rand, den Himmel über dem Fotoort und die Fun Facts.
+ * Ein Stopp aus der Etappe, in der das Datum LIEGT, sonst aus der nächsten, die noch kommt.
+ * Vorher galt für die Temperatur die erste Etappe, die noch nicht vorbei war. Am Tag der
+ * Ankunft überschneiden sich Anreise und erste Etappe vor Ort, und dann gewann die Anreise:
+ * Die App zeigte am Ziel die Temperatur vom Abflugort.
+ * Die Stopps hängen oft an den Routen der Etappe, nicht an der Etappe selbst. Ohne den Blick
+ * in die Routen blieb der Fotoort bei solchen Etappen einfach leer.
+ */
+export function ortFuerTag(reisen = [], gesamtStart = undefined, datum = '') {
+  const eintraege = etappenMitDatum(reisen, gesamtStart)
+  const e = etappeAm(eintraege, datum) || eintraege.find((x) => x.von > datum)
+  if (!e) return null
+  for (const r of [e.reise, ...routenDerEtappe(reisen, e.reise.id)]) {
+    const s = (r?.stops || []).find((x) => x?.lat != null)
+    if (s) return { lat: s.lat, lon: s.lon, name: s.name || '' }
+  }
+  return null
+}
+
 // ---------- Geografie ----------
 function km(a, b) {
   const R = 6371, rad = Math.PI / 180
