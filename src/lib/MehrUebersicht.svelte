@@ -67,7 +67,7 @@
     {/if}
   {/each}
   {#if unten}{@render unten()}{/if}
-  <!-- V34: der gefährliche Knopf (hier App zurücksetzen) klein und grau ganz am Ende, mit Rückfrage (vom Aufrufer) -->
+  <!-- Der gefährliche Knopf (hier App zurücksetzen) klein und grau ganz am Ende, mit Rückfrage (vom Aufrufer) -->
   {#if gefahr}<button class="mu-gefahr" onclick={gefahr.onclick}>{gefahr.label}</button>{/if}
 </div>
 

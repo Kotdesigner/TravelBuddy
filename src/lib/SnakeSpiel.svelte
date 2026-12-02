@@ -1,6 +1,6 @@
 <script>
   import { t, tn } from './i18n.js'
-  // Verstecktes Mini-Spiel 2 (Easter-Egg,): „snake" in die Suche.
+  // Verstecktes Mini-Spiel 2 (Easter-Egg): „snake" in die Suche.
   // Spielfeld ≈ ¾ des Bildschirms mit fester Bande — kein Durchtauchen, Rand berührt = Ende.
   // Steuerung: Wischen auf dem Feld oder Steuerkreuz darunter (iPhone), Pfeiltasten/WASD (Mac).
   // Leertaste oder P = Pause, Enter = nochmal, Escape = schließen. Rekord je Gerät.

@@ -1,6 +1,8 @@
 // Svelte-Aktion für eigene Dialoge und Blätter:  <div role="dialog" use:modal={{ onclose }}>
 //
-// Umsetzung von WCAG 2.4.3 (Fokusreihenfolge) und 2.1.2 (keine Tastaturfalle):
+// Umsetzung von WCAG 2.4.3 (Fokusreihenfolge) und 2.1.2 (keine Tastaturfalle). Vorher blieb
+// der Fokus beim Öffnen hinter dem Dialog, Escape schloss nicht, und dahinter waren 1.606
+// Elemente weiter bedienbar; mit VoiceOver merkte man nicht einmal, dass ein Dialog offen ist.
 //   · Fokus springt hinein (erstes Feld/Knopf, sonst der Dialog selbst)
 //   · Tab bleibt im Dialog, Escape schließt
 //   · Rest der Seite ist `inert` (für Tastatur und VoiceOver gesperrt)
