@@ -24,6 +24,8 @@ const RAD = Math.PI / 180
 export function meter(lon1, lat1, lon2, lat2) {
   const dl = (lat2 - lat1) * RAD, dn = (lon2 - lon1) * RAD
   const h = Math.sin(dl / 2) ** 2 + Math.cos(lat1 * RAD) * Math.cos(lat2 * RAD) * Math.sin(dn / 2) ** 2
+  // Bewusst in Metern und hier an Ort und Stelle: Das läuft im Router millionenfach.
+  // Die Kilometer-Fassung für alles andere steht in geo.js.
   return 12742017.6 * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 

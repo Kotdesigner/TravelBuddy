@@ -166,11 +166,7 @@ export async function zurueckziehen(lokalId, holen = globalThis.fetch) {
 
 // ---------- Auswahl ----------
 
-const kmZwischen = (la1, lo1, la2, lo2) => {
-  const r = Math.PI / 180, dLa = (la2 - la1) * r, dLo = (lo2 - lo1) * r
-  const a = Math.sin(dLa / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(dLo / 2) ** 2
-  return 12742 * Math.asin(Math.sqrt(a))
-}
+import { kmGrad as kmZwischen } from './geo.js'
 const jetztAktiv = (l, jetzt) => l.filter((m) => aktiv(m, jetzt))
 
 /** Meldungen an einer Route, nach Kilometer: [{ ...meldung, km }] */

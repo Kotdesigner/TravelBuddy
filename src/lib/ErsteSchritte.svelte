@@ -2,7 +2,7 @@
   // V18: Erste Schritte auf Heute. Sechs Schritte, die eine Reise rund machen (1.27 mit Pisten-Netz). Jeder hakt sich von selbst
   // ab, sobald es das gibt. Sind alle erledigt oder blendet man die Liste aus, verschwindet sie.
   import { je } from './i18n.js'
-  import { reisen, buchungen, dokumente, journal, vorabKosten } from './userdata.js'
+  import { reisen, buchungen, dokumente, journal, vorabKosten, ready } from './userdata.js'
   import { istRoute, istEtappe } from './plan.js'
   import { oeffneNeu } from './neu.js'
   import InfoKnopf from './InfoKnopf.svelte'
@@ -32,7 +32,10 @@
       fertig: $journal.length > 0, los: () => oeffneNeu('tag') },
   ])
   const erledigt = $derived(schritte.filter((s) => s.fertig).length)
-  const zeigen = $derived(!zu && erledigt < schritte.length)
+  // Erst zeigen, wenn die Daten aus der Datenbank wirklich da sind ($ready). Vorher stehen alle
+  // Töpfe leer, kein Schritt gilt als erledigt, und die Liste blitzte bei jedem Start kurz auf,
+  // auch bei einer vollen Reise. Steve hat es am 2.12. gemeldet: „zeigt kurz das Tutorial".
+  const zeigen = $derived($ready && !zu && erledigt < schritte.length)
 </script>
 
 {#if zeigen}

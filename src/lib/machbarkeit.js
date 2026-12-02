@@ -2,6 +2,7 @@
 // von wo nach wo, wie viele km und Stunden am Steuer, welche Tage Ruhetage sind und welche zu lang.
 // Gefahren wird am Morgen nach der letzten Nacht an einem Stopp. Reine Rechnungen, ohne Speicher.
 import { plusTage } from './plan.js'
+import { km } from './geo.js'
 import { abschnitte as legsVon, pausenMinuten } from './fahrtag.js'
 import { bereichVon } from './abschnitte.js'
 
@@ -60,7 +61,6 @@ export function fahrtAmTag(r, datum, o = {}) {
 export function saisonHinweise(r, orte = [], umkreisKm = 25) {
   const st = (r?.stops || []).filter((s) => s.lat != null)
   const RAD = Math.PI / 180
-  const km = (a, b) => { const dLat = (b.lat - a.lat) * RAD, dLon = (b.lon - a.lon) * RAD; const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dLon / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(s)) }
   const out = [], gesehen = new Set()
   for (const o of orte) {
     if (!o.saison || o.lat == null || gesehen.has(o.id)) continue

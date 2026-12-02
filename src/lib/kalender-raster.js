@@ -17,7 +17,7 @@ export function monatWochen(j, m) {
 }
 
 /** Alle Tage von `von` bis `bis`, beide eingeschlossen. */
-export function tageZwischen(von, bis) {
+export function tageVonBis(von, bis) {
   const [j, m, t] = von.split('-').map(Number)
   const raus = []
   for (let d = new Date(j, m - 1, t, 12); ; d.setDate(d.getDate() + 1)) {
@@ -34,7 +34,7 @@ export function tagKarte(etappen = [], termine = [], logbuchTage = []) {
     if (!karte.has(d)) karte.set(d, { etappen: [], termine: [], logbuch: false })
     return karte.get(d)
   }
-  for (const e of etappen) for (const d of tageZwischen(e.von, e.bis)) tag(d).etappen.push(e)
+  for (const e of etappen) for (const d of tageVonBis(e.von, e.bis)) tag(d).etappen.push(e)
   for (const x of termine) tag(x.datum).termine.push(x)
   for (const d of logbuchTage) tag(d).logbuch = true
   return karte

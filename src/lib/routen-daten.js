@@ -28,7 +28,7 @@ export function tagVonStopp(r, name) {
   return i < 0 ? null : { i, tag: r.steps[i].tag, titel: r.steps[i].titel }
 }
 
-const kmZwischen = (a, b) => { const r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r; const h = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)) }
+import { km as kmZwischen } from './geo.js'
 /** Die nächsten Sehenswürdigkeiten von einem Etappenort aus, mit Nummer und Entfernung in km */
 export function vonHierAus(e, orte, nummer = {}, anzahl = 3) {
   return orte.filter((o) => o.lat != null).map((o) => ({ nr: nummer[o.id] || null, name: o.anzeigeName || o.name, km: Math.round(kmZwischen(e, o)) }))

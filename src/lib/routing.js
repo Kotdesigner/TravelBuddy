@@ -3,12 +3,8 @@
 import { tankLuecken } from './routenhinweise.js'
 import { rundeAufSumme } from './runden.js'
 import { t } from './i18n.js'
-export function haversine(la1, lo1, la2, lo2) {
-  const R = 6371, rad = Math.PI / 180
-  const dLat = (la2 - la1) * rad, dLon = (lo2 - lo1) * rad
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(la1 * rad) * Math.cos(la2 * rad) * Math.sin(dLon / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(a))
-}
+import { kmGrad as haversine } from './geo.js'
+export { haversine }
 
 // Signatur der Stopps -> um zu erkennen, ob eine gespeicherte Route veraltet ist.
 export function stopsSignatur(stops) {

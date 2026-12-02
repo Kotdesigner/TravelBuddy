@@ -9,6 +9,7 @@
 // Änderungen wird die Datei einfach neu importiert; ein erneuter Import ersetzt
 // genau das, was beim letzten Mal von hier kam, und lässt eigene Daten in Ruhe.
 import { t, jeSprache } from './i18n.js'
+import { tageZwischen, plusTage } from './plan.js'
 
 export const KAT = jeSprache(() => ({
   train:   { icon: '🚆', label: t('Bahn') },
@@ -31,15 +32,7 @@ export function istReisekalender(p) {
 
 const BEWEGUNG = ['flight', 'train', 'boat', 'shuttle']
 
-// ---------- Datums-Hilfen (reine Strings, keine Zeitzonen-Fallen) ----------
-const tag = (s) => new Date(s + 'T12:00')
-export function tageZwischen(a, b) {
-  return Math.round((tag(b) - tag(a)) / 86400000)
-}
-export function plusTage(s, n) {
-  const d = tag(s); d.setDate(d.getDate() + n)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+// Datums-Hilfen kommen aus plan.js (reine Strings, keine Zeitzonen-Fallen).
 
 /** Fremdformat → unsere Felder. Nur Lesen, nichts wird verändert. */
 export function leseReisekalender(p) {

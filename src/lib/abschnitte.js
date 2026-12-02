@@ -3,6 +3,7 @@
 // im Topf `reisen` (typ 'route', etappeId), neu sind nur `von` (Datum) und `idee` (zählt nicht mit).
 // Ohne `von` ist eine Route „noch nicht eingeplant“. Reine Rechnungen, ohne Speicher.
 import { gueltigesDatum, plusTage, tageVon, istRoute } from './plan.js'
+import { km } from './geo.js'
 import { terminGilt } from './buchung.js'
 
 export const ARTEN = ['auto', 'flug', 'bus', 'bahn', 'boot']
@@ -83,12 +84,6 @@ export function datiereAbschnitte(reisen = [], events = [], eintraege = []) {
 }
 
 // ---------- Vorschlag: in welche Etappe gehört ein neuer Abschnitt? ----------
-const RAD = Math.PI / 180
-function km(a, b) {
-  const dLat = (b.lat - a.lat) * RAD, dLon = (b.lon - a.lon) * RAD
-  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dLon / 2) ** 2
-  return 2 * 6371 * Math.asin(Math.sqrt(s))
-}
 const mitKoord = (st) => (st || []).filter((s) => s && s.lat != null && s.lon != null)
 /** Eine Etappe, die über Kontinente reicht (Hin- oder Heimreise), schlägt die App nie als Ziel vor.
  *  Gezählt werden ihre Stopps und die Stopps ihrer Routen (der Langstreckenflug steckt oft in einer Route). */

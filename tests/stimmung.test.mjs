@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import { stimmungVon, istNacht, kurzVorUntergang, tempFarbe, tempHoehe } from '../src/lib/stimmung.js'
 import { artVon } from '../src/lib/netz-aktivitaet.js'
-import { ortFuerTag, etappenMitDatum } from '../src/lib/plan.js'
+import { ortFuerTag, ortFuerTagWeit, etappenMitDatum } from '../src/lib/plan.js'
 import fs from 'node:fs'
+import { km, kmGrad, kmLonLat } from '../src/lib/geo.js'
 
 assert.equal(stimmungVon({ temp: 20, code: 0, nacht: true }), 'nacht')
 assert.equal(stimmungVon({ temp: 38, code: 95 }), 'regen')
@@ -61,6 +62,31 @@ assert.ok(!/\$meinePosition/.test(glimmen) && !/import .*meinePosition/.test(gli
 assert.ok(/import \{ standort \} from '\.\/standort\.js'/.test(glimmen))
 assert.ok(/ortFuerTag\(\$reisen, \$gesamtStart, \$heuteTag\)/.test(glimmen))
 assert.ok(/vomStandort/.test(glimmen) && /versuche\(p, true\)/.test(glimmen))
+// Fun Facts greifen weiter: Hat die Etappe von heute keine Koordinaten, gilt die nächste, die
+// welche hat. Nur vorwärts, sonst stünde unterwegs der Abflugort da. Für die Temperatur gilt
+// das bewusst nicht, die zeigt lieber nichts als einen Ort weit weg.
+const OHNE = [
+  { id: 'a', typ: 'etappe', name: 'Ohne Koordinaten', von: '2037-04-04', tage: 3, stops: [] },
+  { id: 'b', typ: 'etappe', name: 'Mit Koordinaten', von: '2037-04-09', tage: 3, stops: [{ name: 'Weiter weg', lat: -16.9, lon: 145.8 }] },
+]
+assert.equal(ortFuerTag(OHNE, '2037-04-04', '2037-04-04'), null)
+assert.equal(ortFuerTagWeit(OHNE, '2037-04-04', '2037-04-04').name, 'Weiter weg')
+// Rückwärts nie: nach der letzten Etappe bleibt es leer
+assert.equal(ortFuerTagWeit(OHNE, '2037-04-04', '2099-01-01'), null)
+
+// Die Liste „Erste Schritte" darf erst kommen, wenn die Daten aus der Datenbank da sind.
+// Sonst blitzt sie bei jedem Start kurz auf, auch wenn längst eine volle Reise drinsteht.
+const ersteSchritte = fs.readFileSync(new URL('../src/lib/ErsteSchritte.svelte', import.meta.url), 'utf8')
+assert.ok(/\$derived\(\$ready && !zu/.test(ersteSchritte), 'ErsteSchritte muss auf $ready warten')
+assert.ok(/phase === 'leer' && \$ready/.test(fs.readFileSync(new URL('../src/lib/Heute.svelte', import.meta.url), 'utf8')), 'der Willkommensblock muss auf $ready warten')
+
+// Die Luftlinie steht an genau einer Stelle. Der Router rechnet bewusst selbst, in Metern.
+const geo = fs.readFileSync(new URL('../src/lib/geo.js', import.meta.url), 'utf8')
+assert.ok(/Math\.min\(1, Math\.sqrt\(h\)\)/.test(geo), 'die Klammer gegen Rundungsfehler muss drin bleiben')
+assert.equal(Math.round(kmGrad(-31.95, 115.86, -37.81, 144.96)), 2721)
+assert.equal(km({ lat: 0, lon: 0 }, { lat: 0, lon: 0 }), 0)
+assert.equal(kmLonLat([115.86, -31.95], [144.96, -37.81]), kmGrad(-31.95, 115.86, -37.81, 144.96))
+
 const heuteSeite = fs.readFileSync(new URL('../src/lib/Heute.svelte', import.meta.url), 'utf8')
 assert.ok(/ortFuerTag\(\$reisen, \$gesamtStart, heute\)/.test(heuteSeite))
 assert.ok(!/eintraege\.find\(\(e\) => e\.bis >= heute\)/.test(heuteSeite), 'die alte Regel darf auf Heute nicht mehr stehen')

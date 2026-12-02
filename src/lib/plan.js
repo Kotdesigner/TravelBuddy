@@ -1,4 +1,5 @@
 import { terminGilt } from './buchung.js'
+import { km } from './geo.js'
 // Reiseplan: Etappen und Routen.
 //
 // ETAPPE = ein Zeitabschnitt im Kalender mit festem Datum (von + Tage).
@@ -154,12 +155,6 @@ export function ortFuerTag(reisen = [], gesamtStart = undefined, datum = '') {
 }
 
 // ---------- Geografie ----------
-function km(a, b) {
-  const R = 6371, rad = Math.PI / 180
-  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad
-  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(s))
-}
 const mitKoord = (stops) => (stops || []).filter((s) => s && s.lat != null && s.lon != null)
 
 /**
@@ -380,6 +375,30 @@ export function reiseStatus(eintraege, heute) {
   const e = etappeAm(eintraege, heute)
   return { phase: 'unterwegs', tagNr: tageZwischen(u.start, heute) + 1, etappe: e, tagInEtappe: e ? tageZwischen(e.von, heute) + 1 : null, ...u }
 }
+
+/**
+ * Wie ortFuerTag, aber notfalls aus der nächsten Etappe, die überhaupt Koordinaten hat.
+ * Nur für die Fun Facts gedacht: Lieber etwas aus der Gegend, in die es als Nächstes geht,
+ * als gar nichts. Für die Temperatur und den Himmel über dem Fotoort gilt das NICHT, die
+ * müssen zum Ort passen, an dem man steht.
+ * Bewusst nur vorwärts: rückwärts läge der Abflugort, und davon hat unterwegs niemand etwas.
+ */
+export function ortFuerTagWeit(reisen = [], gesamtStart = undefined, datum = '') {
+  const hier = ortFuerTag(reisen, gesamtStart, datum)
+  if (hier) return hier
+  for (const e of etappenMitDatum(reisen, gesamtStart).filter((x) => x.von > datum)) {
+    const o = ortFuerTag(reisen, gesamtStart, e.von)
+    if (o) return o
+  }
+  return null
+}
+
+/**
+ * Wie viele Tage einer Etappe sind geschrieben? Nur bis zum Stichtag zählen, sonst steht im
+ * Logbuch „3 von 2 geschrieben": Ein Eintrag über mehrere Tage, der in die Zukunft reicht,
+ * hakte auch Tage ab, die noch gar nicht vorbei waren.
+ */
+export const geschriebeneTage = (tage, heute) => (tage || []).filter((t) => t.datum <= heute && t.journal?.length).length
 
 /** Ziele eines Tages in der Reihenfolge der Fahrt. */
 export const zieleVon = (e) => (Array.isArray(e?.ziele) ? e.ziele : e?.ziel ? [e.ziel] : [])

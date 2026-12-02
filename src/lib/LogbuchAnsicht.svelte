@@ -9,7 +9,7 @@
   import { untrack } from 'svelte'
   import { dauer, klapp } from './motion.js'
   import { reisen, gesamtStart, journal, wanderungen, buchungen, userData, notizen } from './userdata.js'
-  import { etappenMitDatum, chronik, ymd, tagHatInhalt, planUeberblick, tageZwischen, offenerZeitraum } from './plan.js'
+  import { etappenMitDatum, chronik, ymd, tagHatInhalt, planUeberblick, tageZwischen, offenerZeitraum, geschriebeneTage } from './plan.js'
   import { bereich, tageText, wochentag, tagMonat, mitWochentag } from './format.js'
   import { katInfo } from './reisekalender.js'
   import { STATUS_MAP } from './wanderungen-daten.js'
@@ -68,7 +68,7 @@
     return txt.length > 110 ? txt.slice(0, 108) + '…' : txt
   }
   const fotoZahl = (t) => t.journal.reduce((n, j) => n + (j.fotos || []).length, 0) + t.wanderungen.reduce((n, w) => n + (w.fotos || []).length, 0)
-  const geschrieben = (a) => a.tage.filter((t) => t.journal.length).length
+  const geschrieben = (a) => geschriebeneTage(a.tage, heute)
   const bisHeute = (a) => a.tage.filter((t) => t.datum <= heute).length
   const tiere = $derived(album($journal))
 </script>

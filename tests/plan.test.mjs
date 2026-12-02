@@ -2,7 +2,7 @@
 // Ausführen: node tests/plan.test.mjs
 import {
   istRoute, istEtappe, etappenMitDatum, planUeberblick, etappeAm, planMigrieren, besteEinfuegeStelle,
-  vermuteEtappe, zuordnungNachImport, chronik, reiseStatus, plusTage, tageZwischen, abstandZurRoute,
+  vermuteEtappe, zuordnungNachImport, chronik, reiseStatus, plusTage, tageZwischen, abstandZurRoute, geschriebeneTage,
 } from '../src/lib/plan.js'
 import { fuehreZusammen } from '../src/lib/zusammenfuehren.js'
 
@@ -113,6 +113,20 @@ console.log('\n9  Wo steht man?')
   const u = reiseStatus(e, '2037-12-01')
   p('unterwegs: Tag 3', u.phase === 'unterwegs' && u.tagNr === 3 && u.tagInEtappe === 3)
   p('danach', reiseStatus(e, '2038-02-10').phase === 'nachher')
+}
+
+// „3 von 2 geschrieben": Ein Eintrag über mehrere Tage, der in die Zukunft reicht, hakte auch
+// Tage ab, die noch gar nicht vorbei waren. Gezählt wird nur bis zum Stichtag.
+{
+  const tage = [
+    { datum: '2037-04-01', journal: [{ id: 'j1' }] },
+    { datum: '2037-04-02', journal: [{ id: 'j1' }] },
+    { datum: '2037-04-03', journal: [{ id: 'j1' }] },
+    { datum: '2037-04-04', journal: [] },
+  ]
+  p('Geschriebene Tage zählen nur bis heute', geschriebeneTage(tage, '2037-04-02') === 2)
+  p('Am letzten Tag zählen alle', geschriebeneTage(tage, '2037-04-09') === 3)
+  p('Ohne Tage null', geschriebeneTage(null, '2037-04-02') === 0 && geschriebeneTage([], '2037-04-02') === 0)
 }
 
 console.log(`\n  ${ok} bestanden · ${bad} gescheitert\n`)

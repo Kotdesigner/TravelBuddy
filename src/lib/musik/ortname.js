@@ -19,8 +19,7 @@ export function regionAusAdresse(j) {
   }
 }
 
-const R = 6371, RAD = Math.PI / 180
-const kmZwischen = (a, b) => 2 * R * Math.asin(Math.sqrt(Math.sin((b.lat - a.lat) * RAD / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin((b.lon - a.lon) * RAD / 2) ** 2))
+import { km as kmZwischen } from '../geo.js'
 export const NAH_KM = 35
 
 /** Orte im Umkreis in zwei Ringen, je größte zuerst:

@@ -1,5 +1,6 @@
 // Kamerafahrt der Reise: Verkehrsmittel, Entfernung und wie weit die Kamera herauszoomt.
 // Reine Rechnungen, gemalt wird in ReiseKarte.svelte und reisefilm-zeichnen.js.
+import { kmLonLat as strecke } from './geo.js'
 const RAD = Math.PI / 180
 
 /** flug, bahn, boot oder auto. Alte Autorouten mit Fähre im Namen gelten ebenfalls als Boot. */
@@ -36,11 +37,6 @@ export function logbuchTouren(journal = [], farbe = '#2a6fb5') {
     }).sort((a, b) => String(a.datum).localeCompare(String(b.datum)))
 }
 
-const strecke = (a, b) => {
-  const f1 = a[1] * RAD, f2 = b[1] * RAD, dl = (b[0] - a[0]) * RAD
-  const h = Math.sin((f2 - f1) / 2) ** 2 + Math.cos(f1) * Math.cos(f2) * Math.sin(dl / 2) ** 2
-  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)))
-}
 
 /** Linie mit aufsummierten Kilometern. */
 export function verlauf(coords = []) {

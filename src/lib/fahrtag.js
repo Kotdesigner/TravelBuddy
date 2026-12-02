@@ -25,12 +25,7 @@ export const PUFFER_MIN = 30
 /** Luftlinie → Straße: im Outback fahren die Highways selten gerade auf das Ziel zu. */
 export const UMWEG_FAKTOR = 1.25
 
-const RAD = Math.PI / 180
-function luftKm(a, b) {
-  const dLat = (b.lat - a.lat) * RAD, dLon = (b.lon - a.lon) * RAD
-  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dLon / 2) ** 2
-  return 2 * 6371 * Math.asin(Math.sqrt(s))
-}
+import { km as luftKm } from './geo.js'
 const mitKoord = (s) => s && s.lat != null && s.lon != null
 
 /** Fahrminuten bei gegebener Strecke ohne bekannte Zeit. */

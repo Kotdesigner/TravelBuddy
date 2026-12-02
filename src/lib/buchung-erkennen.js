@@ -12,6 +12,7 @@
 
 // ---------- Arten ----------
 import { dezimal } from './format.js'
+import { plusTage, tageZwischen } from './plan.js'
 import { t, tn, je, LOCALE, jeSprache } from './i18n.js'
 export const ARTEN = jeSprache(() => ([
   { id: 'flug', label: t('Flug'), kat: 'flight', emoji: '✈️', vorab: 'kosten_flug' },
@@ -58,11 +59,6 @@ function gueltig(j, m, t) {
   return d.getUTCMonth() === m - 1 && d.getUTCDate() === t
 }
 const wochentagVon = (iso) => new Date(iso + 'T12:00:00Z').getUTCDay()
-export function plusTage(iso, n) {
-  const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n)
-  return d.toISOString().slice(0, 10)
-}
-const tageZwischen = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000)
 const jahr4 = (s) => { if (!s) return null; const n = Number(String(s).replace("'", '')); return n < 100 ? 2000 + n : n }
 const monat = (s) => MONATE[String(s).toLowerCase().replace(/\.$/, '')] || null
 

@@ -1,5 +1,10 @@
-// Amtliche Warnungen — drei Bundesstaaten, alle direkt aus dem Browser abrufbar
-// (CORS erlaubt, kein Schlüssel, kein eigener Server nötig).
+// Amtliche Warnungen — drei Bundesstaaten, kein Schlüssel, keine Anmeldung.
+//
+// WA und QLD gehen direkt aus dem Browser, die schicken ihre CORS-Kopfzeile selbst.
+// VIC ging das früher auch, inzwischen nicht mehr: Der Dienst antwortet ohne
+// `access-control-allow-origin`, der Browser bricht ab, und für Victoria kam gar nichts mehr an.
+// Darum läuft VIC über die eigene Funktion `netlify/functions/warnlage-vic.mjs`. Wer das prüft:
+// Ohne laufende Netlify-Funktion (also in der lokalen Vorschau) fehlt VIC, das ist dort normal.
 //
 //   WA   DFES / EmergencyWA      Polygone
 //   VIC  VicEmergency OSOM       Polygone + Punkte, dazu Fire Danger Rating & Total Fire Ban
@@ -19,7 +24,8 @@ const QUELLEN = jeSprache(() => ([
   },
   {
     id: 'vic', staat: 'VIC', name: 'VicEmergency',
-    url: 'https://emergency.vic.gov.au/public/osom-geojson.json',
+    // Über die eigene Funktion, der Dienst schickt keine CORS-Kopfzeile mehr (netlify/functions/warnlage-vic.mjs)
+    url: '/api/warnlage-vic',
     lies: liesVIC,
   },
   {

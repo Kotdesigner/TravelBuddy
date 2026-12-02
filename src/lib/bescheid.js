@@ -132,10 +132,7 @@ export const kurzbefehlLink = (nachricht, name = KURZBEFEHL) => `shortcuts://run
 /** Kurzbefehl hier eingeschaltet und möglich? */
 export const kurzbefehlBereit = (an, g = geraetArt()) => !!an && kurzbefehlGeht(g)
 
-const kmZwischen = (la1, lo1, la2, lo2) => {
-  const r = Math.PI / 180, a = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2
-  return 12742 * Math.asin(Math.sqrt(a))
-}
+import { kmGrad as kmZwischen } from './geo.js'
 /**
  * Nächster bekannter Ort, offline aus den Orten der App und den Städten in WA: „bei Coral Bay“ (bis 5 km)
  * oder „etwa 23 km von Exmouth“ (bis 80 km). Weiter weg: null, dann stehen nur Koordinaten und Karte drin.

@@ -5,7 +5,7 @@
   // noch zu erledigen ist. Unterwegs: welcher Tag, welche Etappe, was heute und morgen
   // gebucht ist, und der Knopf, um den Tag ins Logbuch zu schreiben.
   import { reisen, gesamtStart, buchungen, wanderungen, journal, vorbereitung, istAn, neuerJournalEintrag } from './userdata.js'
-  import { etappenMitDatum, reiseStatus, plusTage, ymd, routenDerEtappe, ortFuerTag, tageZwischen, eintragTage, deckt } from './plan.js'
+  import { etappenMitDatum, reiseStatus, plusTage, ymd, routenDerEtappe, ortFuerTag, ortFuerTagWeit, tageZwischen, eintragTage, deckt } from './plan.js'
   import { mitWochentag, tagMonatJahr, tageText, bereich, zahl } from './format.js'
   import { katInfo } from './reisekalender.js'
   import { STATUS_MAP } from './wanderungen-daten.js'
@@ -31,8 +31,9 @@
   import { meldenBlatt, gegendName } from './meldungen-text.js'
   import MeldungZeile from './MeldungZeile.svelte'
   import { standort, standortFrisch } from './standort.js'
+  import { km } from './geo.js'
   import { heutigeFahrt } from './fahrtag.js'
-  import { notfallKontakte } from './userdata.js'
+  import { notfallKontakte, ready } from './userdata.js'
   import { schnellBescheid } from './bescheid-aktion.js'
   let { orte = [], warnAnzahl = 0, sperrAnzahl = 0, sperrRoute = 0, onneu = () => {}, ontag = () => {}, geh = () => {} } = $props()
 
@@ -48,9 +49,12 @@
   // Fotoort leer, sobald die laufende Etappe ihre Stopps nur in den Routen hatte.
   const fotoOrt = $derived(ortFuerTag($reisen, $gesamtStart, heute))
   // Fun Facts ohne Standort: erster Stopp mit Koordinaten in den Routen der heutigen Etappe, sonst wie das Foto
+  // Fun Facts dürfen weiter greifen als der Fotoort: Hat die heutige Etappe keine Koordinaten,
+  // gilt die nächste, die welche hat. Sonst stand auf Heute gar keine Karte und damit auch kein
+  // Vorlese-Knopf, sobald die Reise in einer Etappe ohne eigene Stopps lag.
   const faktOrt = $derived.by(() => {
     for (const r of routenJetzt) { const st = (r.stops || []).find((x) => x?.lat != null); if (st) return { lat: st.lat, lon: st.lon, name: st.name } }
-    return fotoOrt
+    return fotoOrt || ortFuerTagWeit($reisen, $gesamtStart, heute)
   })
   // V32: Meldungen auf Heute: auf der heutigen Fahrt, sonst in der Gegend (Standort in Australien, sonst Ort der Etappe)
   const fahrtHeute = $derived(heutigeFahrt({ reisen: $reisen, gesamtStart: $gesamtStart, heute, journal: $journal }))
@@ -60,8 +64,7 @@
   const ankunft = $derived.by(() => {
     const z = fahrtHeute?.fahrt?.ziel
     if (!z || !$notfallKontakte.length || ankunftErledigt === heute || !standortFrisch($standort)) return null
-    const r = Math.PI / 180, a = Math.sin(((z.lat - $standort.lat) * r) / 2) ** 2 + Math.cos($standort.lat * r) * Math.cos(z.lat * r) * Math.sin(((z.lon - $standort.lon) * r) / 2) ** 2
-    return 12742 * Math.asin(Math.sqrt(a)) <= 3 ? { nach: fahrtHeute.fahrt.nach || '' } : null
+    return km($standort, z) <= 3 ? { nach: fahrtHeute.fahrt.nach || '' } : null
   })
   function ankunftWeg(senden) {
     ankunftErledigt = heute
@@ -137,7 +140,9 @@
       <FlugKarte flug={flugJetzt} stand={$flugspeicher.staende[flugJetzt.id]} staende={$flugspeicher.staende} jetzt={$uhr} umstieg={umstiegJetzt} kurz />
     </a>
   {/if}
-  {#if s.phase === 'leer'}
+  <!-- $ready: erst zeigen, wenn die Daten aus der Datenbank da sind. Ohne das steht der
+       Willkommensblock bei jedem Start kurz da, auch bei einer vollen Reise. -->
+  {#if s.phase === 'leer' && $ready}
     <div class="ht-karte">
       <p class="ht-gross">{t('Willkommen.')}</p>
       <p>{je('Leg im Plan die erste Etappe deiner Reise an oder lade deinen Reisekalender (Mehr → Backup & Import). Danach steht hier jeden Tag, was ansteht.', 'Add the first leg of your trip in Plan or load your travel calendar (More → Backup & import). After that, this page shows what’s on each day.')}</p>

@@ -20,6 +20,17 @@ const route = (id, weitere = {}) => ({ id, typ: 'route', name: id, art: 'auto', 
 const eintrag = (id, von, bis, weitere = {}) => ({ von, bis, tage: 5, reise: { id, name: id, stops: [], ...weitere } })
 const HEUTE = '2037-03-10'
 
+// VicEmergency schickt keine CORS-Kopfzeile mehr: Der Browser bricht die Anfrage still ab und
+// für Victoria kommen gar keine Warnungen an. Darum läuft die Quelle über die eigene Funktion.
+{
+  const quelle = fs.readFileSync(new URL('../src/lib/warnungen.js', import.meta.url), 'utf8')
+  p('VIC läuft über die eigene Funktion, nicht mehr direkt', /url: '\/api\/warnlage-vic'/.test(quelle) && !/url: 'https:\/\/emergency\.vic/.test(quelle))
+  p('WA und QLD bleiben direkt', /api\.emergency\.wa\.gov\.au/.test(quelle) && /arcgis/.test(quelle))
+  const fn = fs.readFileSync(new URL('../netlify/functions/warnlage-vic.mjs', import.meta.url), 'utf8')
+  p('Die Funktion gibt CORS frei und speichert zwischen', /access-control-allow-origin/.test(fn) && /max-age=/.test(fn))
+  p('Die Funktion nimmt nichts entgegen und speichert nichts', !/body/.test(fn) && !/Blobs|getStore/.test(fn))
+}
+
 console.log('\n1  Standort')
 {
   const w = warnung('feuer', -30, 120)

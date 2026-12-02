@@ -1,6 +1,7 @@
 // Fotolage am Ort: Licht, Mond, Milchstraße und Himmel. Sonne, Mond und Sterne sind reine
 // Rechnung und gehen offline, Wolken und Sicht kommen dazu, wenn Netz da ist.
 import * as SunCalc from 'suncalc'
+import { kmGrad as km } from './geo.js'
 import { je } from './i18n.js'
 import { metWetter } from './wetter-ausweich.js'
 
@@ -118,10 +119,6 @@ const STAEDTE = [
   ['Geelong', -38.15, 144.36, 15, 45], ['Bunbury', -33.33, 115.64, 10, 30], ['Mandurah', -32.53, 115.72, 12, 35], ['Geraldton', -28.77, 114.61, 8, 25],
   ['Kalgoorlie', -30.75, 121.47, 8, 25], ['Albany', -35.02, 117.88, 6, 20], ['Broome', -17.96, 122.24, 5, 15], ['Karratha', -20.74, 116.85, 6, 18], ['Port Hedland', -20.31, 118.6, 6, 18], ['Alice Springs', -23.7, 133.88, 6, 20],
 ]
-const km = (a, b, c, d) => {
-  const h = Math.sin(((c - a) * RAD) / 2) ** 2 + Math.cos(a * RAD) * Math.cos(c * RAD) * Math.sin(((d - b) * RAD) / 2) ** 2
-  return 12742 * Math.asin(Math.sqrt(h))
-}
 /** Schätzung des Stadtlichts in Australien. Außerhalb: null, das wissen wir dort nicht. */
 export function stadtLicht(lat, lon) {
   if (lat > -9 || lat < -44 || lon < 112 || lon > 155) return null

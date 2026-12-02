@@ -8,12 +8,8 @@ import { istRoute } from './plan.js'
 
 export const NAH_KM = 25
 
-const R = Math.PI / 180
-export function km(aLat, aLon, bLat, bLon) {
-  const dl = (bLat - aLat) * R, dn = (bLon - aLon) * R
-  const h = Math.sin(dl / 2) ** 2 + Math.cos(aLat * R) * Math.cos(bLat * R) * Math.sin(dn / 2) ** 2
-  return 12742 * Math.asin(Math.sqrt(h))
-}
+import { kmGrad as km, RAD as R } from './geo.js'
+export { km }
 
 /** Taugt die Reise zum Zuordnen? Ideen, Flüge und Reisen ohne Punkte nicht. */
 export function zuordenbar(r) {

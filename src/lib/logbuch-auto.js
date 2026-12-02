@@ -17,7 +17,8 @@ import { berechneRoute } from './routing.js'
 import { sterneBewertung, sterneIcon } from './sterne.js'
 import { wetterBild } from './wetter.js'
 import { metWetter } from './wetter-ausweich.js'
-import { zieleVon } from './plan.js'
+import { zieleVon, tageZwischen } from './plan.js'
+import { km as luftKm } from './geo.js'
 import { je } from './i18n.js'
 import { terminGilt } from './buchung.js'
 
@@ -60,12 +61,6 @@ export function verschiedene(p, max = MAX_PUNKTE) {
   return out.slice(0, max)
 }
 
-function luftKm(a, b) {
-  const R = 6371, r = Math.PI / 180
-  const dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r
-  const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(h))
-}
 /** Geschätzte Straßenkilometer aus der Luftlinie */
 export function schaetzKm(p) {
   let s = 0
@@ -106,11 +101,6 @@ export function buchungenAm(events = [], tage = []) {
 // ---------------------------------------------------------------- Wetter
 
 const TAGES_WERTE = 'weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_sum,wind_speed_10m_max,relative_humidity_2m_mean,cloud_cover_mean'
-
-export function tageZwischen(von, bis) {
-  const a = Date.parse(von + 'T12:00:00Z'), b = Date.parse(bis + 'T12:00:00Z')
-  return Math.round((b - a) / 86400e3)
-}
 
 /** Adresse für die Tageswerte: bis 92 Tage zurück die Vorhersage-Schnittstelle, davor das Archiv */
 export function wetterAdresse(punkte, von, bis, heute) {

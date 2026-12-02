@@ -10,13 +10,8 @@
 // reicht das; als Grenze im Sinne der Landkarte taugt es nicht.
 import { t, jeSprache } from '../i18n.js'
 
-const R = 6371
-export function km(a, b) {
-  const rad = Math.PI / 180
-  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad
-  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(s))
-}
+import { km } from '../geo.js'
+export { km }
 
 export const STAATEN = jeSprache(() => ([
   { id: 'TAS', name: t('Tasmanien'), test: (la, lo) => la < -39.4 && lo > 143 && lo < 149 },

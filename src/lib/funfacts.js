@@ -11,6 +11,8 @@
 // Wikipedia sieht dabei nur die Koordinaten der Abfrage (steht unter Datenschutz).
 
 import { writable, get } from 'svelte/store'
+import { plusTage } from './plan.js'
+import { km } from './geo.js'
 
 export const RADIUS_SUCHE_M = 10000      // Umkreis je Abfrage bei Wikipedia
 export const PAUSE_MS = 400              // freundlicher Abstand zwischen Abfragen
@@ -21,16 +23,9 @@ export const LIVE_AB_KM = 5              // … und erst nach 5 km Weg
 
 // ---------------------------------------------------------------- reine Hilfen
 
-const rad = (g) => (g * Math.PI) / 180
-/** Entfernung in km zwischen zwei Punkten { lat, lon } */
-export function abstandKm(a, b) {
-  if (!a || !b || a.lat == null || b.lat == null) return Infinity
-  const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon)
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2
-  return 2 * 6371 * Math.asin(Math.sqrt(h))
-}
+/** Entfernung in km zwischen zwei Punkten { lat, lon }, ohne Koordinaten unendlich weit weg */
+export const abstandKm = (a, b) => (!a || !b || a.lat == null || b.lat == null ? Infinity : km(a, b))
 
-const plusTage = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
 
 /**
  * Alle Punkte der geplanten Reise, für die sich Vorab-Fakten lohnen: Stopps von Routen und Etappen,
