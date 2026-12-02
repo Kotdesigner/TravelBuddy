@@ -140,9 +140,12 @@
       <FlugKarte flug={flugJetzt} stand={$flugspeicher.staende[flugJetzt.id]} staende={$flugspeicher.staende} jetzt={$uhr} umstieg={umstiegJetzt} kurz />
     </a>
   {/if}
-  <!-- $ready: erst zeigen, wenn die Daten aus der Datenbank da sind. Ohne das steht der
-       Willkommensblock bei jedem Start kurz da, auch bei einer vollen Reise. -->
-  {#if s.phase === 'leer' && $ready}
+  <!-- Solange die Daten aus der Datenbank unterwegs sind, steht hier nichts. Die Töpfe fangen
+       leer an; ohne diese Sperre zeigte die Seite erst den Zustand „noch keine Reise" und sprang
+       dann auf den richtigen Tag. Lieber einen Moment nichts als eine halbe Wahrheit. -->
+  {#if !$ready}
+    <div class="ht-karte ht-laedt" aria-hidden="true"></div>
+  {:else if s.phase === 'leer'}
     <div class="ht-karte">
       <p class="ht-gross">{t('Willkommen.')}</p>
       <p>{je('Leg im Plan die erste Etappe deiner Reise an oder lade deinen Reisekalender (Mehr → Backup & Import). Danach steht hier jeden Tag, was ansteht.', 'Add the first leg of your trip in Plan or load your travel calendar (More → Backup & import). After that, this page shows what’s on each day.')}</p>
@@ -276,6 +279,8 @@
 
 <style>
   .ht { display: flex; flex-direction: column; gap: 12px; }
+  /* Platzhalter, solange geladen wird: gleiche Höhe wie die Karte, damit nichts springt */
+  .ht-laedt { min-height: 132px; }
   .ht-karte { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
   .ht-karte p { margin: 0; }
   .ht-gross { font-size: calc(22px * var(--schrift, 1)); font-weight: 800; }

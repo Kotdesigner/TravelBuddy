@@ -60,8 +60,6 @@ assert.equal(ortFuerTag(REISEN, '2037-04-01', '2037-04-03').name, 'Hafenplatz')
 const glimmen = fs.readFileSync(new URL('../src/lib/TempGlimmen.svelte', import.meta.url), 'utf8')
 assert.ok(!/\$meinePosition/.test(glimmen) && !/import .*meinePosition/.test(glimmen), 'TempGlimmen darf meinePosition nicht mehr benutzen')
 assert.ok(/import \{ standort \} from '\.\/standort\.js'/.test(glimmen))
-assert.ok(/ortFuerTag\(\$reisen, \$gesamtStart, \$heuteTag\)/.test(glimmen))
-assert.ok(/vomStandort/.test(glimmen) && /versuche\(p, true\)/.test(glimmen))
 // Fun Facts greifen weiter: Hat die Etappe von heute keine Koordinaten, gilt die nächste, die
 // welche hat. Nur vorwärts, sonst stünde unterwegs der Abflugort da. Für die Temperatur gilt
 // das bewusst nicht, die zeigt lieber nichts als einen Ort weit weg.
@@ -78,7 +76,14 @@ assert.equal(ortFuerTagWeit(OHNE, '2037-04-04', '2099-01-01'), null)
 // Sonst blitzt sie bei jedem Start kurz auf, auch wenn längst eine volle Reise drinsteht.
 const ersteSchritte = fs.readFileSync(new URL('../src/lib/ErsteSchritte.svelte', import.meta.url), 'utf8')
 assert.ok(/\$derived\(\$ready && !zu/.test(ersteSchritte), 'ErsteSchritte muss auf $ready warten')
-assert.ok(/phase === 'leer' && \$ready/.test(fs.readFileSync(new URL('../src/lib/Heute.svelte', import.meta.url), 'utf8')), 'der Willkommensblock muss auf $ready warten')
+// Beim Start zeigt Heute gar nichts, bis die Daten aus der Datenbank da sind. Vorher sprang die
+// Seite von „noch keine Reise" auf den richtigen Tag.
+{
+  const h = fs.readFileSync(new URL('../src/lib/Heute.svelte', import.meta.url), 'utf8')
+  assert.ok(/\{#if !\$ready\}/.test(h), 'Heute muss auf $ready warten, bevor es etwas zeigt')
+  assert.ok(h.indexOf('{#if !$ready}') < h.indexOf("s.phase === 'leer'"), 'die Sperre muss VOR den Phasen stehen')
+  assert.ok(/ht-laedt/.test(h), 'solange geladen wird, hält ein Platzhalter die Höhe')
+}
 
 // Die Luftlinie steht an genau einer Stelle. Der Router rechnet bewusst selbst, in Metern.
 const geo = fs.readFileSync(new URL('../src/lib/geo.js', import.meta.url), 'utf8')

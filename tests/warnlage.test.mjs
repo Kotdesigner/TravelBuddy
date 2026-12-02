@@ -1,6 +1,7 @@
 // Warnlage: Standort, Route voraus, Etappe, Wanderung, Gebietsgröße, Testmodus, Karte. Mit erfundenen Warnungen.
 // Ausführen: node tests/warnlage.test.mjs
 import fs from 'node:fs'
+import { neinGiltNoch } from '../src/lib/standort.js'
 import { warnungenAnRoute, warnRahmen, warnMitte, gebietGroesse } from '../src/lib/warnungen.js'
 import { warnlage, buendleHinweise, punktAufRoute, probeWarnung, warnGeoJson, warnAusschnitt, kreis, mapsPosition, mapsWeg, inAustralien } from '../src/lib/warnlage.js'
 
@@ -29,6 +30,18 @@ const HEUTE = '2037-03-10'
   const fn = fs.readFileSync(new URL('../netlify/functions/warnlage-vic.mjs', import.meta.url), 'utf8')
   p('Die Funktion gibt CORS frei und speichert zwischen', /access-control-allow-origin/.test(fn) && /max-age=/.test(fn))
   p('Die Funktion nimmt nichts entgegen und speichert nichts', !/body/.test(fn) && !/Blobs|getStore/.test(fn))
+}
+
+// Eine einmalige Ablehnung des Standorts darf nicht ewig gelten: Safari kennt die
+// Permissions-Abfrage für den Ort nicht, also sieht die App nicht, wenn er am Gerät wieder
+// erlaubt wurde. Ohne Ablauf bekäme so ein Gerät nie wieder eine Position.
+{
+  const TAG = 24 * 60 * 60 * 1000
+  const jetzt = Date.parse('2037-06-15T12:00:00Z')
+  p('Frische Ablehnung gilt', neinGiltNoch(String(jetzt - 2 * TAG), jetzt))
+  p('Nach einer Woche fragt die App wieder', !neinGiltNoch(String(jetzt - 8 * TAG), jetzt))
+  p('Alte Einträge ohne Zeitpunkt gelten als abgelaufen', !neinGiltNoch('1', jetzt))
+  p('Ohne Eintrag gilt nichts', !neinGiltNoch(null, jetzt) && !neinGiltNoch('', jetzt))
 }
 
 console.log('\n1  Standort')

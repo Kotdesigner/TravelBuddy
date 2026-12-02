@@ -15,6 +15,14 @@ import { t } from './i18n.js'
 
 const GEFRAGT = 'standort-schon-gefragt'
 const ABGELEHNT = 'standort-abgelehnt'
+// Eine Ablehnung gilt eine Woche, nicht für immer.
+//
+// Safari kennt die Permissions-Abfrage für den Ort nicht, die App kann den echten Zustand am
+// Gerät also nicht sehen. Wer einmal „Nicht erlauben" getippt und es später in den
+// Einstellungen des Geräts wieder erlaubt hat, bekam bis hierher trotzdem nie wieder eine
+// Position: Die App fragte gar nicht mehr. Das traf auf der Reise die Temperatur, die Fun
+// Facts und die Meldungen in der Nähe. Höchstens eine Nachfrage pro Woche ist zumutbar.
+const NEIN_GILT_MS = 7 * 24 * 60 * 60 * 1000
 
 /** { lat, lon, genauigkeit, zeit } oder null */
 export const standort = writable(null)
@@ -51,7 +59,7 @@ function hole({ hoheGenauigkeit = false, alterMs = 300000 } = {}) {
         fertig(true)
       },
       (e) => {
-        if (e.code === 1) { standortStatus.set('verweigert'); standortFehler.set('Zugriff abgelehnt'); try { localStorage.setItem(ABGELEHNT, '1') } catch {} }
+        if (e.code === 1) { standortStatus.set('verweigert'); standortFehler.set('Zugriff abgelehnt'); try { localStorage.setItem(ABGELEHNT, String(Date.now())) } catch {} }
         else if (e.code === 3) { standortStatus.set('fehler'); standortFehler.set('Zeitüberschreitung — kein GPS-Empfang?') }
         else { standortStatus.set('fehler'); standortFehler.set(e.message || t('Standort nicht ermittelbar')) }
         fertig(false)
@@ -81,6 +89,16 @@ export async function frageStandortAn(opt) {
 }
 
 /**
+ * Gilt eine frühere Ablehnung noch? Alte Einträge stehen als '1' da, ohne Zeitpunkt; die gelten
+ * als abgelaufen. Genau diese Geräte sitzen sonst für immer ohne Standort da, auch wenn er am
+ * Gerät längst wieder erlaubt ist.
+ */
+export function neinGiltNoch(wert, jetzt = Date.now()) {
+  const seit = wert && wert !== '1' ? Number(wert) || 0 : 0
+  return !!seit && jetzt - seit < NEIN_GILT_MS
+}
+
+/**
  * Beim App-Start: bereits erteilte Freigabe still nutzen, sonst fragen, außer es wurde abgelehnt.
  * `verzoegerungMs` gibt der App Zeit, sichtbar zu werden — ein Berechtigungsdialog
  * vor dem ersten gezeichneten Bild wirkt wie ein Übergriff.
@@ -101,9 +119,9 @@ export async function starteStandort({ verzoegerungMs = 1500 } = {}) {
 
   // Safari meldet oft „prompt“, auch wenn der Standort längst erlaubt wurde. Nur eine echte
   // Ablehnung bleibt still, sonst fehlte die Position nach jedem Start am iPhone.
-  let nein = false
-  try { nein = localStorage.getItem(ABGELEHNT) === '1' } catch {}
-  if (nein) return false
+  let wert = null
+  try { wert = localStorage.getItem(ABGELEHNT) } catch {}
+  if (neinGiltNoch(wert)) return false
 
   await new Promise((r) => setTimeout(r, verzoegerungMs))
   return await frageStandortAn()
