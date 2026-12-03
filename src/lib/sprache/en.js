@@ -2735,5 +2735,11 @@ export default {
  "{name}: in der Datei später geändert, {alt} → {neu}": "{name}: changed later in the file, {alt} → {neu}",
  "{name}: hier bleibt {hier} (in der Datei {dort}, nicht jünger)": "{name}: {hier} stays here (the file has {dort}, not newer)",
  "Die Uhr des anderen Geräts geht etwa {stunden} Stunden vor.": "The other device's clock is about {stunden} hours ahead.",
- "Buchungen aus Mails: {zahl} vom anderen Gerät ergänzt.": "Bookings from emails: {zahl} added from the other device."
+ "Buchungen aus Mails: {zahl} vom anderen Gerät ergänzt.": "Bookings from emails: {zahl} added from the other device.",
+ "Wie eine Sichtung eingetragen wird": "How a sighting is recorded",
+ "Schnell zählen": "Quick count",
+ "Mit Ort & Zeit": "With place & time",
+ "Tippen zählt hoch, − nimmt den letzten Tipp zurück. Lange drücken öffnet Ort, Zeit und Foto.": "Tap to count up, − takes the last tap back. Press and hold for place, time and photo.",
+ ", tippen zählt eins dazu": ", tap to add one",
+ "{name}: einen Tipp zurücknehmen": "{name}: take one tap back"
 }

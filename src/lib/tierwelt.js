@@ -66,6 +66,42 @@ export function neueSichtung(vorlage = {}) {
 export const sichtungGueltig = (s) => !!s && (!!ART[s.art] || (s.art === 'eigen' && !!normName(s.name)))
 
 export const mitSichtung = (liste, s) => [...(Array.isArray(liste) ? liste : []), s]
+
+// ---------- Schnell zählen ----------
+//
+// Ein Tipp auf die Kachel ist ein Tier mehr, ohne Blatt und ohne Rückfrage. Alles, was ein
+// Tipp an einem Tag für dieselbe Art sammelt, steht in EINER Sichtung mit `schnell: true`
+// und wachsender `anzahl`. Sonst stünden zwölf gleiche Zeilen im Logbuch-Tag.
+//
+// Das Minus nimmt nur zurück, was so gezählt wurde. Sichtungen aus dem Formular haben Notiz,
+// Foto oder Ort und dürfen von einem Fehltipp nie verschwinden.
+const istSchnell = (s, art) => !!s && s.schnell === true && s.art === art
+
+/** Zahl der Tiere, die für diese Art schnell gezählt wurden (die, die das Minus zurücknehmen kann). */
+export function schnellZahl(liste, art) {
+  return (Array.isArray(liste) ? liste : []).reduce((n, s) => n + (istSchnell(s, art) ? (s.anzahl || 1) : 0), 0)
+}
+
+/** Ein Tier mehr. Der Ort wird still mitgeschrieben, wenn einer da ist, aber nur beim ersten Tipp. */
+export function schnellHoch(liste, art, ort = {}) {
+  const l = Array.isArray(liste) ? [...liste] : []
+  const i = l.findIndex((s) => istSchnell(s, art))
+  if (i >= 0) { l[i] = { ...l[i], anzahl: (l[i].anzahl || 1) + 1 }; return l }
+  const s = neueSichtung({ art, anzahl: 1, ...(ort.lat != null ? { lat: ort.lat, lon: ort.lon } : {}), ...(ort.ort ? { ort: ort.ort } : {}) })
+  s.schnell = true
+  return [...l, s]
+}
+
+/** Ein Tier weniger, nie unter 0. Bei 0 fliegt die Sichtung ganz raus. */
+export function schnellRunter(liste, art) {
+  const l = Array.isArray(liste) ? [...liste] : []
+  const i = l.findIndex((s) => istSchnell(s, art))
+  if (i < 0) return l
+  const n = (l[i].anzahl || 1) - 1
+  if (n <= 0) return l.filter((_, k) => k !== i)
+  l[i] = { ...l[i], anzahl: n }
+  return l
+}
 export const ohneSichtung = (liste, id) => (Array.isArray(liste) ? liste : []).filter((s) => s && s.id !== id)
 
 /**
