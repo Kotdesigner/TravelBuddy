@@ -19,6 +19,7 @@
   import { stimmigeLegs } from './routing.js'
   import { loeschFrage } from './dialog.js'
   import { dauer, klapp } from './motion.js'
+  import { mitwachsen } from './mitwachsen.js'
   import { fotoInfo, bereinigeMeta } from './foto-zuordnung.js'
   import FotoImport from './FotoImport.svelte'
   import TiereGesehen from './TiereGesehen.svelte'
@@ -388,7 +389,7 @@
       </div>
     {:else if f.typ === 'textlang'}
       <div class="f-in">
-        <textarea aria-labelledby={lblId(f.id)} rows="2" value={wert(f.id) ?? ''} oninput={(e) => setFeld(f.id, e.target.value)}></textarea>
+        <textarea aria-labelledby={lblId(f.id)} rows="2" use:mitwachsen={{ text: wert(f.id) ?? '' }} value={wert(f.id) ?? ''} oninput={(e) => setFeld(f.id, e.target.value)}></textarea>
       </div>
     {:else if f.typ === 'rating'}
       <div class="rating">
@@ -542,7 +543,7 @@
   </div>
 
   <div class="haupt">
-    <textarea rows="2" value={eintrag.text} oninput={(e) => setKopf({ text: e.target.value })} placeholder={t('Der Tag in ein paar Worten …')}></textarea>
+    <textarea rows="4" use:mitwachsen={{ text: eintrag.text }} value={eintrag.text} oninput={(e) => setKopf({ text: e.target.value })} placeholder={t('Der Tag in ein paar Worten …')}></textarea>
   </div>
 
   <!-- Sprachnotizen (Audio) -->
