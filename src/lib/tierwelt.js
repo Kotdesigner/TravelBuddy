@@ -147,3 +147,15 @@ export function album(journal = []) {
     sichtungen: anzahlSichtungen,
   }
 }
+
+/**
+ * Kurze Bilanz für die Zahlen zur Reise: wie viele Tiere insgesamt und wie viele Arten.
+ * Gezählt wird dasselbe wie im Album, damit die Zahl auf Heute und die Zahl in der
+ * Tierwelt nie auseinandergehen. Die Tiere vom Straßenrand-Feld bleiben außen vor:
+ * die stehen schon als „lebend gesehen“ in ihrer eigenen Kachel.
+ */
+export function tierBilanz(journal = []) {
+  const a = album(journal)
+  const tiere = [...a.arten, ...a.eigene].reduce((n, x) => n + (x.tiere || 0), 0)
+  return { tiere, gesehen: a.gesehen, arten: a.artenGesamt, gesamt: a.gesamt, sichtungen: a.sichtungen }
+}

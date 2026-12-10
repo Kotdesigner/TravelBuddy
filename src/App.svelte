@@ -25,6 +25,7 @@
   import FunFacts from './lib/FunFacts.svelte'
   import FehlerMelden from './lib/FehlerMelden.svelte'
   import { merkeSeiten } from './lib/fehlermeldung.js'
+  import { tierBilanz } from './lib/tierwelt.js'
   import FunFactUnterwegs from './lib/FunFactUnterwegs.svelte'
   import { vorabWennNoetig } from './lib/funfacts.js'
   import { starteWaechter } from './lib/autosicherung.js'
@@ -505,6 +506,10 @@
     const tot = roadkill.reduce((n, r) => n + r.n, 0)
     return { avgFly, avgTemp, roadkill, roadside: summe('roadside_junk'), km, tage: j.length, lebend, tot }
   })
+
+  // Tierwelt in den Zahlen zur Reise: dieselbe Rechnung wie im Album (tierBilanz nimmt album),
+  // damit die Zahl auf Heute und die Zahl in der Tierwelt nie auseinandergehen.
+  const tiere = $derived(tierBilanz($journal))
 
   // ---------- Daten & Fakten (Fahrstrecke, Sprit, Vergleiche) ----------
   const VERBRAUCH = 13       // L/100 km – beladenes 4WD/Camper
@@ -1109,6 +1114,11 @@
           {#if bilanz.avgFly != null}<div class="kachel"><span class="k-zahl">{dezimal(bilanz.avgFly, 1)}<span class="k-plus">/5</span></span><span class="k-lbl">{t('🪰 Ø Fliegen')}</span></div>{/if}
           {#if bilanz.lebend > 0}<div class="kachel"><span class="k-zahl" use:zaehlHoch={{ wert: bilanz.lebend }}></span><span class="k-lbl">{t('🦘 lebend gesehen')}</span></div>{/if}
           {#if bilanz.tot > 0}<div class="kachel"><span class="k-zahl" use:zaehlHoch={{ wert: bilanz.tot }}></span><span class="k-lbl">{t('💀 Roadkill')}</span></div>{/if}
+          <!-- Tierwelt: gezählte Tiere und der Artenstand, beides ein Weg in die Tierwelt -->
+          {#if tiere.sichtungen > 0}
+            {#if tiere.tiere > 0}<a class="kachel klick" href="#/logbuch/tiere" onclick={(e) => { e.preventDefault(); geh('logbuch/tiere') }}><span class="k-zahl" use:zaehlHoch={{ wert: tiere.tiere }}></span><span class="k-lbl">{t('🐾 Tiere gezählt')}</span></a>{/if}
+            <a class="kachel klick" href="#/logbuch/tiere" onclick={(e) => { e.preventDefault(); geh('logbuch/tiere') }}><span class="k-zahl">{tiere.gesehen}<span class="k-plus">/{tiere.gesamt}</span></span><span class="k-lbl">{tiere.arten > tiere.gesehen ? t('🐨 Arten · +{n} eigene', { n: tiere.arten - tiere.gesehen }) : t('🐨 Arten gesehen')}</span></a>
+          {/if}
         {/if}
       </div>
 
