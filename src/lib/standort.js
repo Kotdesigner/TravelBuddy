@@ -6,6 +6,13 @@
 //   1. Wer ablehnt, wird nicht bei jedem Start neu belästigt.
 //   2. Wenn die Freigabe schon da ist, gar nicht erst fragen, sondern still holen.
 //
+// Und noch etwas: Ein erster Versuch kann schiefgehen, ohne dass jemand abgelehnt hat. Im
+// Funkloch, in der Tiefgarage, direkt nach dem Start, wenn das GPS noch kalt ist. Bis hierher
+// war danach Schluss: `starteStandort` holte die Position genau einmal, und der Rand blieb bis
+// zum naechsten App-Start leer, auch wenn der Empfang eine Minute spaeter wieder stand. Darum
+// fasst die App jetzt nach (siehe `naechsterVersuch`). Eine Ablehnung bleibt davon unberuehrt:
+// Wer Nein gesagt hat, wird nicht alle acht Sekunden neu gefragt.
+//
 // Und: Geolocation braucht einen sicheren Kontext. Über `http://192.168.x.x` blockiert
 // Safari die Abfrage vollständig — nur `https://` und `localhost` funktionieren. Deshalb
 // gibt es den Zustand `unsicher`, damit die Oberfläche den Grund nennen kann statt
@@ -113,7 +120,7 @@ export async function starteStandort({ verzoegerungMs = 1500 } = {}) {
   // Schon erlaubt → ohne Dialog holen, und bei Änderungen mitziehen.
   if (erlaubnis?.state === 'granted') {
     erlaubnis.onchange = () => { if (erlaubnis.state === 'denied') { standortStatus.set('verweigert'); standort.set(null) } }
-    return await hole()
+    return await mitNachfassen(hole())
   }
   if (erlaubnis?.state === 'denied') { standortStatus.set('verweigert'); return false }
 
@@ -124,7 +131,75 @@ export async function starteStandort({ verzoegerungMs = 1500 } = {}) {
   if (neinGiltNoch(wert)) return false
 
   await new Promise((r) => setTimeout(r, verzoegerungMs))
-  return await frageStandortAn()
+  return await mitNachfassen(frageStandortAn())
+}
+
+/** Hat der erste Versuch nichts gebracht, laeuft das Nachfassen an. */
+async function mitNachfassen(versprechen) {
+  laeuftGerade = true   // der erste Versuch zaehlt mit, sonst faellt ein zweiter hinein
+  let gut = false
+  try { gut = await versprechen } finally { laeuftGerade = false }
+  if (!gut) { hoereZu(); planeNachfassen() }
+  return gut
+}
+
+// ---------- Nachfassen, wenn der erste Versuch schiefging ----------
+//
+// Drei Anlaeufe mit wachsendem Abstand, dann ist gut: ein kaltes GPS braucht ein paar
+// Sekunden, ein Funkloch dauert laenger, und endlos pollen kostet nur Strom. Zusaetzlich
+// wird es neu versucht, sobald die App wieder sichtbar ist oder das Netz zurueckkommt:
+// Das ist der Moment, in dem sich am Empfang wirklich etwas geaendert haben kann.
+const WARTEN = [8000, 20000, 60000]
+
+/** Wie lange bis zum naechsten Versuch? 0 heisst: aufhoeren. Rein, damit pruefbar. */
+export function naechsterVersuch(versuch) {
+  return WARTEN[versuch] || 0
+}
+
+let nachfassUhr = null
+let nachfassZaehler = 0
+let hoertZu = false
+let laeuftGerade = false
+
+/** Einen Versuch nach dem anderen: zwei gleichzeitige Abfragen bringen nichts. */
+async function holeEinmal() {
+  if (laeuftGerade) return false
+  laeuftGerade = true
+  try { return await hole() } finally { laeuftGerade = false }
+}
+
+/** Lohnt ein weiterer Versuch? Nur ohne Position und nur, wenn niemand abgelehnt hat. */
+export function lohntNachfassen(status, position) {
+  return !position && (status === 'fehler' || status === 'laeuft')
+}
+
+const lohntJetzt = () => lohntNachfassen(get(standortStatus), get(standort))
+
+function planeNachfassen() {
+  if (nachfassUhr || !lohntJetzt()) return
+  const ms = naechsterVersuch(nachfassZaehler)
+  if (!ms) return
+  nachfassZaehler++
+  nachfassUhr = setTimeout(async () => {
+    nachfassUhr = null
+    if (!lohntJetzt()) return
+    if (!(await holeEinmal())) planeNachfassen()
+  }, ms)
+}
+
+/** Zurueck an der App oder wieder Netz: sofort noch einmal, nicht erst nach der Wartezeit. */
+async function sofortNochmal() {
+  if (!lohntJetzt()) return
+  nachfassZaehler = 0
+  clearTimeout(nachfassUhr); nachfassUhr = null
+  if (!(await holeEinmal())) planeNachfassen()
+}
+
+function hoereZu() {
+  if (hoertZu || typeof document === 'undefined') return
+  hoertZu = true
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sofortNochmal() })
+  globalThis.addEventListener?.('online', sofortNochmal)
 }
 
 /** Menschenlesbarer Hinweis zum aktuellen Zustand. */
