@@ -7,7 +7,7 @@
 //   Bilanz (km, Tage)
 // Ziel: 30 bis 60 Sekunden. Gezeichnet wird in ReiseFilm.svelte bzw. reisefilm-zeichnen.js.
 
-import { etappenMitDatum, routenDerEtappe, tageZwischen, ohneDoppelteStrecken } from './plan.js'
+import { etappenMitDatum, routenDerEtappe, tageZwischen, ohneDoppelteStrecken, passendeRoute } from './plan.js'
 import { verdichte, vektor, lonlat, blick } from './globus.js'
 import { t } from './i18n.js'
 import { artDerTour, verlauf, logbuchTouren } from './reisefahrt.js'
@@ -127,7 +127,7 @@ export function gesamtBilanz(etappen, reisen, journal) {
   let geplant = 0
   for (const r of ohneDoppelteStrecken(reisen)) {
     if (ids.has(r.id) || (r.etappeId && ids.has(r.etappeId))) {
-      const k = Number(r.route?.km)
+      const k = Number(passendeRoute(r)?.km)
       if (Number.isFinite(k) && k > 0 && !istFlug(r)) geplant += k
     }
   }

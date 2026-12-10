@@ -1,5 +1,6 @@
 import { terminGilt } from './buchung.js'
 import { km } from './geo.js'
+import { stopsSignatur } from './routing.js'
 // Reiseplan: Etappen und Routen.
 //
 // ETAPPE = ein Zeitabschnitt im Kalender mit festem Datum (von + Tage).
@@ -57,13 +58,29 @@ export function istRoute(r) {
 export const istEtappe = (r) => !!r && !istRoute(r)
 
 /**
+ * Die gespeicherte Route, aber nur wenn sie zu den heutigen Stopps gehört.
+ *
+ * Beim Berechnen legt routing.js eine Signatur der Stopps in die Route (`sig`). Passt die nicht
+ * mehr, ist die Route ein Überbleibsel: Die Stopps wurden gelöscht oder geändert, die alte
+ * Strecke blieb liegen. So stand eine Etappe mitten in Australien mit 8712 km Frankfurt–Hanoi
+ * in den Zahlen, obwohl sie gar keine Stopps mehr hatte.
+ *
+ * Altbestände ohne `sig` sind nicht prüfbar und zählen weiter wie bisher.
+ */
+export function passendeRoute(r) {
+  const route = r?.route
+  if (!route || route.sig == null) return route || null
+  return route.sig === stopsSignatur(r?.stops) ? route : null
+}
+
+/**
  * Strecken ohne Doppelzählung (Zahlen der Startseite, Tagebuch, Reisefilm). Eine Etappe hat oft selbst
  * Stopps (Anreise und Orte der Etappe) und dazu Routen über dieselbe Strecke. Decken ihre gefahrenen
  * Routen die Etappe ab (zusammen mindestens 80 % ihrer km), zählen nur die Routen. Fliegt die Etappe
  * (Anreise per Flug), zählt sie weiter, denn das ist eine andere Strecke. Ideen zählen nie.
  * @param kmVon (r) → km einer Reise (berechnet oder geschätzt)
  */
-export function ohneDoppelteStrecken(reisen, kmVon = (r) => Number(r?.route?.km) || 0) {
+export function ohneDoppelteStrecken(reisen, kmVon = (r) => Number(passendeRoute(r)?.km) || 0) {
   const alle = (reisen || []).filter((r) => r && !r.idee)
   const fliegt = (r) => (r.art || 'auto') === 'flug' || !!r.route?.flug
   return alle.filter((r) => {

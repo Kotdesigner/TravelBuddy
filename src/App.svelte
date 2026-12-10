@@ -72,7 +72,7 @@
   import { laden as meldungenLaden, sendeWartende, nachsehen as meldungenNachsehen, meldungen, OFFIZIELL } from './lib/meldungen.js'
   import { KOFI } from './lib/spenden.js'
   import { meldenBlatt, meldungAuf } from './lib/meldungen-text.js'
-  import { etappenMitDatum, planUeberblick, reiseZeitraum, ymd as ymdPlan, ohneDoppelteStrecken } from './lib/plan.js'
+  import { etappenMitDatum, planUeberblick, reiseZeitraum, ymd as ymdPlan, ohneDoppelteStrecken, passendeRoute } from './lib/plan.js'
   import Quiz from './lib/Quiz.svelte'
   import Packliste from './lib/Packliste.svelte'
   import XoxoSpiel from './lib/XoxoSpiel.svelte'
@@ -515,7 +515,10 @@
   const VERBRAUCH = 13       // L/100 km – beladenes 4WD/Camper
   const SPRIT_PREIS = 2.0    // AU$/L – Outback grob
   const TANK = 80            // L – Tankvolumen
-  const FLUG_FFM_MEL = 16500 // km – Frankfurt→Melbourne Luftlinie
+  // Früher lag hier eine feste Zahl für den Anflug ab Frankfurt (16500 km Luftlinie), die auf
+  // jeden Flugkilometer draufkam. Das stammte aus der Zeit, als der Hinflug noch nicht als
+  // Route im Plan stand. Seit er drinsteht, zählte er doppelt: einmal echt, einmal pauschal.
+  // Gezählt wird jetzt nur noch, was wirklich geplant ist.
 
   function funFacts(km) {
     if (!km) return []
@@ -536,23 +539,27 @@
   const reisenOhneIdeen = $derived($reisen.filter((r) => !r.idee))
   const fakten = $derived.by(() => {
     // Ohne Doppelzählung: Etappe und ihre Routen über dieselbe Strecke zählen nur einmal
-    const alle = ohneDoppelteStrecken($reisen, (r) => r.route?.km ?? luftlinieKm(r.stops || [])).map((r) => ({ r, art: r.art || 'auto' }))
+    // passendeRoute statt r.route: eine Route, die nicht mehr zu ihren Stopps passt, ist ein
+    // Überbleibsel und zählt nicht mit.
+    const streckeVon = (r) => passendeRoute(r)?.km ?? luftlinieKm(r.stops || [])
+    const alle = ohneDoppelteStrecken($reisen, streckeVon).map((r) => ({ r, art: r.art || 'auto' }))
     let km = 0, min = 0, flugKm = 0, flugMin = 0
     for (const { r, art } of alle) {
       // Ohne berechnete Route auf die Luftlinie der Stopps zurückfallen.
-      const strecke = r.route?.km ?? luftlinieKm(r.stops || [])
-      if (art === 'boot' || art === 'bus') continue   // kein Sprit und keine Zeit am Steuer
-      if (art === 'flug') { flugKm += strecke; flugMin += r.route?.dauerMin || 0 }
-      else { km += strecke; min += r.route?.dauerMin || 0 }
+      const strecke = streckeVon(r)
+      const dauer = passendeRoute(r)?.dauerMin || 0
+      // Bus, Bahn und Boot: kein Sprit und keine Zeit am Steuer. Die Bahn fehlte hier, darum
+      // stand die Hinreise mit 488 km Zug in der Tankrechnung.
+      if (art === 'boot' || art === 'bus' || art === 'bahn') continue
+      if (art === 'flug') { flugKm += strecke; flugMin += dauer }
+      else { km += strecke; min += dauer }
     }
     km = Math.round(km); flugKm = Math.round(flugKm)
     const liter = Math.round((km / 100) * VERBRAUCH)
-    const hatReise = km > 0 || flugKm > 0
-    const anflug = hatReise ? FLUG_FFM_MEL : 0
-    const gesamtReise = Math.round(km + flugKm + anflug)
+    const gesamtReise = km + flugKm
     return {
       km, liter, tank: Math.round(liter / TANK), kosten: Math.round(liter * SPRIT_PREIS), stunden: Math.round(min / 60),
-      flugKm: Math.round(flugKm + anflug), flugStunden: Math.round(flugMin / 60),
+      flugKm, flugStunden: Math.round(flugMin / 60),
       facts: funFacts(km), gesamtReise, gesamtProzent: gesamtReise / 40075 * 100,
     }
   })
@@ -1142,10 +1149,10 @@
             <ul class="fb-facts">{#each fakten.facts as f}<li>{f}</li>{/each}</ul>
           {/if}
           {#if fakten.gesamtReise > fakten.km}
-            <div class="fb-gesamt">{t('🌏 Die kumulierte Distanz (inkl. Anflug ab Frankfurt & Flüge) sind')} <b>{fakten.gesamtProzent.toFixed(0)} %</b> {t('einmal um die Erde.')}</div>
+            <div class="fb-gesamt">{t('🌏 Die kumulierte Distanz (gefahren & geflogen) sind')} <b>{fakten.gesamtProzent.toFixed(0)} %</b> {t('einmal um die Erde.')}</div>
           {/if}
           <a class="fb-mehr" href="#/mehr/kosten">{t('Alle Kosten ansehen ›')}</a>
-          <div class="fb-hinweis">{t('Je Reise ist ✈️ Flug oder 🚗 Auto einstellbar. Nur gefahrene Strecken zählen in Sprit und Zeit am Steuer; geflogene nur in die kumulierte Distanz (inkl. Anflug ab Frankfurt). Sprit-Schätzung: {VERBRAUCH} L/100 km · ~{replace} AU$/L.', { VERBRAUCH, replace: dezimal(SPRIT_PREIS, 2) })}</div>
+          <div class="fb-hinweis">{t('Je Reise ist ✈️ Flug oder 🚗 Auto einstellbar. Nur gefahrene Strecken zählen in Sprit und Zeit am Steuer; Flug, Bahn, Bus und Boot nicht. Sprit-Schätzung: {VERBRAUCH} L/100 km · ~{replace} AU$/L.', { VERBRAUCH, replace: dezimal(SPRIT_PREIS, 2) })}</div>
         {:else}
           <p class="fb-leer">{t('🧮 Noch keine berechnete Route. Leg im')} <b>{t('Plan')}</b> {t('eine Route mit Stopps an. km, Fahrzeit, Sprit & Fun-Facts erscheinen hier dann automatisch.')}</p>
         {/if}
