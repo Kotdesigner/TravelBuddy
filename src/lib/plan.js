@@ -73,23 +73,82 @@ export function passendeRoute(r) {
   return route.sig === stopsSignatur(r?.stops) ? route : null
 }
 
+/** Zwei Punkte gelten als derselbe Ort: Flughafen und Innenstadt liegen selten weiter auseinander. */
+const NAH_KM = 30
+/** So viel dürfen zwei Messungen derselben Strecke auseinanderliegen. */
+const LAENGE_TOLERANZ = 0.05
+
+const mitOrt = (r) => (r?.stops || []).filter((s) => s && s.lat != null && s.lon != null)
+/** Anfang und Ende einer Reise, oder null, wenn es keine zwei Orte gibt. */
+function enden(r) {
+  const o = mitOrt(r)
+  return o.length >= 2 ? [o[0], o[o.length - 1]] : null
+}
+
 /**
- * Strecken ohne Doppelzählung (Zahlen der Startseite, Tagebuch, Reisefilm). Eine Etappe hat oft selbst
- * Stopps (Anreise und Orte der Etappe) und dazu Routen über dieselbe Strecke. Decken ihre gefahrenen
- * Routen die Etappe ab (zusammen mindestens 80 % ihrer km), zählen nur die Routen. Fliegt die Etappe
- * (Anreise per Flug), zählt sie weiter, denn das ist eine andere Strecke. Ideen zählen nie.
+ * Dieselbe Reise? Gleicher Anfang, gleiches Ende, gleiche Länge.
+ *
+ * Gebraucht für den Fall, dass eine Etappe ihre Anreise noch einmal selbst mitführt, obwohl
+ * sie schon als Route im Plan steht: Die Etappe „Melbourne" fing bei einem Import in Frankfurt
+ * an und flog damit ein zweites Mal nach Australien. Hin und zurück ist davon nicht betroffen,
+ * da sind Anfang und Ende vertauscht.
+ */
+export function gleicheStrecke(a, b, kmA, kmB) {
+  const ea = enden(a), eb = enden(b)
+  if (!ea || !eb || !(kmA > 0) || !(kmB > 0)) return false
+  if (Math.abs(kmA - kmB) > Math.max(kmA, kmB) * LAENGE_TOLERANZ) return false
+  return km(ea[0], eb[0]) <= NAH_KM && km(ea[1], eb[1]) <= NAH_KM
+}
+
+/**
+ * Fingerabdruck einer Reise, um wortgleiche Kopien zu erkennen. Null heißt: nicht prüfbar,
+ * im Zweifel zählt die Reise.
+ *
+ * Nach einem Import, der zweimal durchgelaufen ist, lag dieselbe Route fünfmal im Plan: gleicher
+ * Name, gleiche neun Stopps, gleiche Signatur, gleiche Etappe, nur andere IDs. Gezaehlt wurden
+ * fünfmal 1176 km. Zwei Reisen, die sich in irgendetwas davon unterscheiden, bleiben beide.
+ */
+export function abdruck(r) {
+  const sig = r?.route?.sig, strecke = Number(r?.route?.km)
+  if (!sig || !(strecke > 0)) return null
+  return [r.name || '', r.typ || '', r.etappeId || '', r.art || 'auto', sig, Math.round(strecke)].join('\u0000')
+}
+
+/**
+ * Strecken ohne Doppelzählung (Zahlen der Startseite, Tagebuch, Reisefilm). Drei Dinge fallen raus:
+ *
+ * 1. Wortgleiche Kopien derselben Reise (siehe `abdruck`) zählen einmal.
+ * 2. Eine Etappe hat oft selbst Stopps (Anreise und Orte der Etappe) und dazu Routen über dieselbe
+ *    Strecke. Decken ihre gefahrenen Routen die Etappe ab (zusammen mindestens 80 % ihrer km),
+ *    zählen nur die Routen.
+ * 3. Eine fliegende Etappe zählt neben ihren Fahrten weiter, denn der Flug ist eine andere
+ *    Strecke. Steht derselbe Flug aber schon als eigene Route im Plan (gleicher Anfang, gleiches
+ *    Ende, gleiche Länge), zählt nur die Route.
+ *
+ * Ideen zählen nie.
  * @param kmVon (r) → km einer Reise (berechnet oder geschätzt)
  */
 export function ohneDoppelteStrecken(reisen, kmVon = (r) => Number(passendeRoute(r)?.km) || 0) {
-  const alle = (reisen || []).filter((r) => r && !r.idee)
   const fliegt = (r) => (r.art || 'auto') === 'flug' || !!r.route?.flug
+  const gesehen = new Set()
+  const alle = (reisen || []).filter((r) => {
+    if (!r || r.idee) return false
+    const ab = abdruck(r)
+    if (!ab) return true
+    if (gesehen.has(ab)) return false
+    gesehen.add(ab)
+    return true
+  })
+  const flugRouten = alle.filter((x) => istRoute(x) && fliegt(x))
   return alle.filter((r) => {
-    if (istRoute(r) || fliegt(r)) return true
+    if (istRoute(r)) return true
+    if (fliegt(r)) return !flugRouten.some((x) => gleicheStrecke(r, x, kmVon(r), kmVon(x)))
     const routenKm = alle.filter((x) => istRoute(x) && x.etappeId === r.id && !fliegt(x)).reduce((n, x) => n + kmVon(x), 0)
     const eigene = kmVon(r)
     return !(routenKm > 0 && eigene > 0 && routenKm >= eigene * 0.8)
   })
 }
+
 /** Hat die Reise schon eine eigene Etappe? Dann braucht es die Testreise im Menü nicht mehr. */
 export const hatEigeneEtappe = (reisen) => (reisen || []).some((r) => istEtappe(r) && !r.idee)
 export const tageVon = (r) => Math.max(1, Math.round(Number(r?.tage) || 1))

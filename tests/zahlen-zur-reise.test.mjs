@@ -7,7 +7,7 @@
 //      die schon im Hinflug steckte.
 //   3. Die Bahn fiel in „km gefahren" und damit in Sprit und Zeit am Steuer.
 import fs from 'node:fs'
-import { ohneDoppelteStrecken, passendeRoute } from '../src/lib/plan.js'
+import { ohneDoppelteStrecken, passendeRoute, gleicheStrecke, abdruck } from '../src/lib/plan.js'
 import { stopsSignatur } from '../src/lib/routing.js'
 
 let fehler = 0
@@ -61,6 +61,29 @@ p('Etappe und ihre Routen über dieselbe Strecke: nur die Routen', ids([e, r]) =
 p('Eine fliegende Anreise ist eine eigene Strecke und bleibt', ids([{ ...e, art: 'flug' }, r]) === 'e,r')
 p('Ideen zählen nie', ids([e, { ...r, idee: true }]) === 'e')
 p('Die Kacheln führen weiter in den Plan', /tiere\.sichtungen > 0|k-zahl/.test(app))
+
+console.log('\n6  Wortgleiche Kopien zählen einmal')
+const perth = { lat: -31.9523, lon: 115.8613 }
+const esp = { lat: -33.8613, lon: 121.8914 }
+const sued = { id: 's1', typ: 'route', etappeId: 'e9', art: 'auto', name: 'Süd 1', stops: [perth, esp], route: { km: 1176, sig: stopsSignatur([perth, esp]) } }
+const fuenf = [sued, { ...sued, id: 's2' }, { ...sued, id: 's3' }, { ...sued, id: 's4' }, { ...sued, id: 's5' }]
+p('Fünf gleiche Routen zählen wie eine', ohneDoppelteStrecken(fuenf, kmVon).reduce((n, r) => n + kmVon(r), 0) === 1176)
+p('Zwei Reisen mit anderem Namen bleiben beide', ohneDoppelteStrecken([sued, { ...sued, id: 'x', name: 'Süd 2' }], kmVon).length === 2)
+p('Andere Stopps, also andere Signatur: beide bleiben', ohneDoppelteStrecken([sued, { ...sued, id: 'y', stops: [esp, perth], route: { km: 1176, sig: stopsSignatur([esp, perth]) } }], kmVon).length === 2)
+p('Ohne Signatur wird nichts weggeworfen', abdruck({ name: 'a', route: { km: 5 } }) === null && ohneDoppelteStrecken([{ id: 'a', typ: 'route', stops: [perth, esp], route: { km: 5 } }, { id: 'b', typ: 'route', stops: [perth, esp], route: { km: 5 } }]).length === 2)
+
+console.log('\n7  Eine Etappe fliegt die Anreise nicht ein zweites Mal')
+// Die Etappe fängt in Frankfurt an (Innenstadt), die Route am Flughafen: derselbe Flug.
+const fraCity = { lat: 50.0379, lon: 8.5622 }
+const melCity = { lat: -37.8136, lon: 144.9631 }
+const etappeMel = { id: 'mel', typ: 'etappe', art: 'flug', name: 'Melbourne', stops: [fraCity, melCity], route: { km: 16331, sig: stopsSignatur([fraCity, melCity]) } }
+const routeHin = { id: 'hin2', typ: 'route', art: 'flug', name: 'Hinflug', stops: [fra, han, mel], route: { km: 16430, flug: true, sig: stopsSignatur([fra, han, mel]) } }
+p('Der Hinflug zählt einmal, nicht zweimal', ohneDoppelteStrecken([routeHin, etappeMel], kmVon).reduce((n, r) => n + kmVon(r), 0) === 16430)
+p('Dieselbe Reise wird erkannt', gleicheStrecke(etappeMel, routeHin, 16331, 16430))
+p('Der Rückflug ist eine andere Strecke', !gleicheStrecke({ stops: [melCity, fraCity] }, routeHin, 16331, 16430))
+p('Eine kürzere Strecke ist keine Kopie', !gleicheStrecke({ stops: [fraCity, melCity] }, routeHin, 9000, 16430))
+p('Ohne zwei Orte wird nichts verglichen', !gleicheStrecke({ stops: [fraCity] }, routeHin, 16331, 16430))
+p('Eine fliegende Etappe ohne passende Route bleibt', ohneDoppelteStrecken([etappeMel], kmVon).length === 1)
 
 if (fehler) { console.log(`\n${fehler} Fehler`); process.exit(1) }
 console.log('\nAlles grün')
