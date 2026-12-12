@@ -7,6 +7,7 @@
   import { onDestroy } from 'svelte'
   import { journal, neuerJournalEintrag, updateJournalEintrag } from './userdata.js'
   import { macheThumbnail, heute as heuteYmd } from './thumbnail.js'
+  import { legeAb } from './tagebuchbilder.js'
   import { exifAusDatei } from './exif.js'
   import { planeFotos, zusammenfassung, zielEintrag, tagesPatch, standardTag } from './foto-zuordnung.js'
   import { mitWochentag } from './format.js'
@@ -80,7 +81,7 @@
       const bilder = []
       for (const foto of tag.fotos) {
         if (abbruch) break
-        try { bilder.push({ foto, src: await macheThumbnail(foto.file) }) } catch { fehler++ }
+        try { bilder.push({ foto, src: await legeAb(await macheThumbnail(foto.file)) }) } catch { fehler++ }
         schritt = { n: schritt.n + 1, von: gesamt }
       }
       if (!bilder.length) continue

@@ -8,6 +8,7 @@ import { szeneBei, kameraFlug, teilLinien, kenBurns, deckend, blende, sanft, aus
 import { bereich, tagMonatJahr, zahl, tageText } from './format.js'
 import { t, tn } from './i18n.js'
 import { FAHRZEUG, verlauf, punktBei, kmText } from './reisefahrt.js'
+import { holeBild, istFotoVerweis } from './tagebuchbilder.js'
 
 const TITEL_SCHRIFT = "'Anton', Impact, 'Arial Narrow', sans-serif"
 const TEXT_SCHRIFT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Liberation Sans', Arial, sans-serif"
@@ -17,12 +18,16 @@ const CREME = '#f4ece0'
 const neuesCanvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })
 
 /** Bild aus einer data-URL laden (null, wenn es nicht geht). */
-export function ladeBild(src) {
+export async function ladeBild(src) {
+  // Seit V45 steht in den Tagebuch-Einträgen nur ein Verweis, nicht das Bild selbst. Hier
+  // läuft jedes Filmbild durch, also wird der Verweis genau einmal aufgelöst.
+  const quelle = istFotoVerweis(src) ? await holeBild(src) : src
+  if (!quelle) return null
   return new Promise((ok) => {
     const img = new Image()
     img.onload = () => ok(img)
     img.onerror = () => ok(null)
-    img.src = src
+    img.src = quelle
   })
 }
 

@@ -27,6 +27,7 @@
   import { planUeberblick } from './plan.js'
   import TagebuchFotos from './TagebuchFotos.svelte'
   import { tagebuchFotos, holeTagebuchBild, geraetBild } from './tagebuch-fotos.js'
+  import { holeBild, istFotoVerweis } from './tagebuchbilder.js'
   import { terminGilt } from './buchung.js'
 
   let { orte = [], reisen = [], zahlen = null } = $props()
@@ -390,8 +391,15 @@
       const b = await holeTagebuchBild(f.id, 'gross')
       if (b) m.set(f.id, URL.createObjectURL(b))
     }
+    // Tagebuch-Fotos stehen seit V45 als Verweis im Eintrag. Fürs Lesen und Drucken müssen
+    // sie einmal aufgelöst werden, sonst bleiben die Rahmen leer.
+    for (const e of eintraege) for (const src of e.fotos || []) {
+      if (istFotoVerweis(src) && !m.has(src)) { const b = await holeBild(src); if (b) m.set(src, b) }
+    }
     return m
   }
+  /** Die Adresse, unter der ein Tagebuch-Foto wirklich zu sehen ist. */
+  const bildAdresse = (src) => druckBilder.get(src) || (istFotoVerweis(src) ? '' : src)
   function geraetHTML(liste = []) {
     const da = liste.filter((f) => druckBilder.has(f.id))
     if (!da.length) return ''
@@ -402,7 +410,7 @@
     const stats = quickStats(e).map((s) => `<span class="stat">${s.icon} ${esc(s.text)}</span>`).join('')
     const fotos = e.fotos || []
     const gal = fotos.length
-      ? `<div class="galerie ${fotos.length > 2 ? 'viele' : ''} ${fotos.length === 1 ? 'solo' : ''}">${fotos.map((src) => `<figure class="g-foto"><img src="${esc(src)}"></figure>`).join('')}</div>`
+      ? `<div class="galerie ${fotos.length > 2 ? 'viele' : ''} ${fotos.length === 1 ? 'solo' : ''}">${fotos.map((src) => bildAdresse(src)).filter(Boolean).map((b) => `<figure class="g-foto"><img src="${esc(b)}"></figure>`).join('')}</div>`
       : ''
     let mod = ''
     for (const m of themen) {

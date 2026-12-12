@@ -21,6 +21,7 @@
   import { dauer, klapp } from './motion.js'
   import { mitwachsen } from './mitwachsen.js'
   import { fotoInfo, bereinigeMeta } from './foto-zuordnung.js'
+  import { bildQuelle, legeAb, wirfWeg, nochBenutzt, schluesselVon } from './tagebuchbilder.js'
   import FotoImport from './FotoImport.svelte'
   import TiereGesehen from './TiereGesehen.svelte'
   import AusgabenListe from './AusgabenListe.svelte'
@@ -345,12 +346,16 @@
   async function addFoto(e) {
     const f = e.target.files?.[0]; e.target.value = ''
     if (!f) return
-    try { const t = await macheThumbnail(f); setKopf({ fotos: [...(eintrag.fotos || []), t] }) } catch {}
+    // Das Bild wandert sofort in seinen eigenen Datensatz, im Eintrag steht nur der Verweis.
+    try { const t = await macheThumbnail(f); setKopf({ fotos: [...(eintrag.fotos || []), await legeAb(t)] }) } catch {}
   }
   function delFoto(i) {
+    const weg = (eintrag.fotos || [])[i]
     const fotos = (eintrag.fotos || []).filter((_, idx) => idx !== i)
     // Angaben (Ort, Zeit) zu Fotos, die es nicht mehr gibt, gleich mit aufräumen
     setKopf(Array.isArray(eintrag.fotoMeta) ? { fotos, fotoMeta: bereinigeMeta(fotos, eintrag.fotoMeta) } : { fotos })
+    // Und das Bild selbst, falls kein anderer Tag es noch zeigt.
+    wirfWeg(weg, nochBenutzt($journal, schluesselVon(weg)))
   }
   function toggleTag(fid, opt) {
     const cur = wert(fid) || []
@@ -566,7 +571,7 @@
     <div class="fotos">
       {#each eintrag.fotos as f, i}
         {@const fi = fotoInfo(eintrag, f)}
-        <div class="foto"><img src={f} alt={fi?.ort ? t('Foto bei {ort}', { ort: fi.ort }) : t('Foto')} />{#if fi && fi.lat != null}<span class="foto-ort" title={fi.ort || `${fi.lat.toFixed(3)}, ${fi.lon.toFixed(3)}`} aria-hidden="true">📍</span>{/if}<button class="x" onclick={() => delFoto(i)} aria-label={t('Foto {wert} entfernen', { wert: i + 1 })}>✕</button></div>
+        <div class="foto"><img use:bildQuelle={f} alt={fi?.ort ? t('Foto bei {ort}', { ort: fi.ort }) : t('Foto')} />{#if fi && fi.lat != null}<span class="foto-ort" title={fi.ort || `${fi.lat.toFixed(3)}, ${fi.lon.toFixed(3)}`} aria-hidden="true">📍</span>{/if}<button class="x" onclick={() => delFoto(i)} aria-label={t('Foto {wert} entfernen', { wert: i + 1 })}>✕</button></div>
       {/each}
     </div>
   {/if}

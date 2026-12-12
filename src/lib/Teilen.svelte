@@ -14,6 +14,7 @@
   import { haptic } from './haptik.js'
   import TagebuchFotos from './TagebuchFotos.svelte'
   import { tagebuchFotos, holeTagebuchBild, geraetBild } from './tagebuch-fotos.js'
+  import { holeBild } from './tagebuchbilder.js'
 
   let { orte = [] } = $props()
 
@@ -100,7 +101,9 @@
         if (!verkleinert.has(f.id)) {
           // Fotos vom Gerät: aus der vollen Fassung verkleinern, die Blob-Adresse gleich wieder freigeben
           const blob = f.geraetId ? await holeTagebuchBild(f.geraetId, 'gross') : null
-          const src = blob ? URL.createObjectURL(blob) : f.src
+          // Tagebuch-Fotos liegen seit V45 in ihrem eigenen Datensatz, im Eintrag steht nur
+          // der Verweis. Hier braucht der Bericht das Bild selbst.
+          const src = blob ? URL.createObjectURL(blob) : await holeBild(f.src)
           const k = src ? await verkleinere(src) : null
           if (blob) URL.revokeObjectURL(src)
           if (k) verkleinert.set(f.id, k)

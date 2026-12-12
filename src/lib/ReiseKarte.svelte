@@ -26,6 +26,7 @@
   import { bereich, dezimal, zahl } from './format.js'
   import { artDerTour, logbuchTouren, verlauf, punktBei, spitzenZoom, anzoom, zoomBei, dauerFuer, kmText, glaette, nahZoom, auszoomAnteil, leseFilm, merkeFilm, FILM_TEMPO, FILM_ZOOM, FAHRZEUG } from './reisefahrt.js'
   import ReiseFilm from './ReiseFilm.svelte'
+  import { bildQuelle } from './tagebuchbilder.js'
   import { dauer, klapp } from './motion.js'
 
   let {
@@ -809,7 +810,7 @@
 
         {#if infoFotos.length}
           <div class="i-foto">
-            <img src={infoFotos[fotoIdx % infoFotos.length].src} alt={t('Reisefoto')} />
+            <img use:bildQuelle={infoFotos[fotoIdx % infoFotos.length].src} alt={t('Reisefoto')} />
             {#if infoFotos.length > 1}
               <div class="f-steuer">
                 <button onclick={() => (fotoIdx = (fotoIdx - 1 + infoFotos.length) % infoFotos.length)} aria-label={t('vorheriges Foto')}>‹</button>

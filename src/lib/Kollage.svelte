@@ -1,5 +1,6 @@
 <script>
   import { t, je, LOCALE, tn } from './i18n.js'
+  import { bildQuelle } from './tagebuchbilder.js'
   import Ausgabe from './Ausgabe.svelte'
   import { A4_QUER, kollageBlaetter, sammleDatei } from './ausgabe.js'
   import { ZWEI } from './format.js'
@@ -105,7 +106,7 @@
       <div class="ko-raster" class:still={REDUZIERT} class:pause={!laeuft}>
         {#each kacheln as k (k.i)}
           <figure class="ka" style="--c:{k.v[0]}; --r:{k.v[1]}; --w:{k.v[2]}; --h:{k.v[3]}; --v:{k.i * 140}ms; --d:{(k.i % 3) * 1.7}s">
-            <img src={k.foto.src} alt={t('Reisefoto')} loading="lazy" />
+            <img use:bildQuelle={k.foto.src} alt={t('Reisefoto')} loading="lazy" />
             {#if k.foto.ort || k.foto.datum}
               <figcaption>{k.foto.ort || ''}{#if k.foto.ort && k.foto.datum}&nbsp;· {/if}{#if k.foto.datum}{kurzDat(k.foto.datum)}{/if}</figcaption>
             {/if}

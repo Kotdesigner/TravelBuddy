@@ -10,6 +10,7 @@ import { musikFuerBackup, musikAusBackup } from './musik/speicher.js'
 import { datiereAbschnitte } from './abschnitte.js'
 import { heileListe, heileOrtDaten, heileBuchungen } from './heilen.js'
 import { ohneVerwaisteStopps, etappeDerBuchung, buendle } from './buchung.js'
+import { lagereAus, journalMitBildern } from './tagebuchbilder.js'
 
 const DB_NAME = 'wa-plan'
 const STORE = 'kv'
@@ -244,7 +245,14 @@ export async function initUserData() {
     const gc = await idbGet(KEY_GEFAHR)
     if (gc && typeof gc === 'object') gefahrenCache.set(gc)
     const jn = await idbGet(KEY_JOURNAL)
-    if (Array.isArray(jn)) journal.set(nachruesten(jn))
+    if (Array.isArray(jn)) {
+      // Fotos raus aus dem Tagebuch, bevor irgendetwas gezeichnet wird. Vorher lagen sie
+      // mitten im Eintrag, und der Eintrag ist ein einziger Datensatz: über achtzig Fotos
+      // waren 71 MB, im Speicher über 260 MB, und das iPhone schoss die Seite beim Start ab.
+      // Der Umzug passiert einmal, Bild für Bild, danach steht im Eintrag nur der Verweis.
+      try { if (await lagereAus(jn)) await idbSet(KEY_JOURNAL, jn) } catch (e) { console.warn('Fotos nicht ausgelagert', e) }
+      journal.set(nachruesten(jn))
+    }
     const qz = await idbGet(KEY_QUIZ)
     if (qz && typeof qz === 'object') quizAntworten.set(qz)
     const pk = await idbGet(KEY_PACK)
@@ -1478,6 +1486,9 @@ export function backupInfo(p) {
 // es kann — das native Teilen-Menü (AirDrop/Mail …) öffnen. Läuft auf iPhone und Mac.
 export async function exportBackup() {
   const payload = baueBackupPayload()
+  // Ins Backup gehören die echten Bilder, nicht die Verweise: eine Sicherung muss auf einem
+  // fremden Gerät vollständig sein. Im laufenden Betrieb bleiben die Fotos ausgelagert.
+  try { payload.journal = await journalMitBildern(payload.journal) } catch (e) { console.warn('Fotos nicht ins Backup geholt', e) }
   const json = JSON.stringify(payload, null, 2)
   const d = new Date()
   const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -1620,6 +1631,16 @@ function uebernehme(p) {
   uebernahmeLaeuft = true
   try { uebernehmeRoh(p) } finally { uebernahmeLaeuft = false }
   try { abschnitteDatieren() } catch {}
+  // Ein Backup bringt die Bilder mit. Gleich wieder auslagern, sonst stünde das Tagebuch
+  // nach jedem Import wieder mit über 70 MB im Speicher.
+  fotosAuslagernUndSpeichern()
+}
+
+async function fotosAuslagernUndSpeichern() {
+  try {
+    const j = get(journal)
+    if (await lagereAus(j)) journal.set([...j])
+  } catch (e) { console.warn('Fotos nicht ausgelagert', e) }
 }
 function uebernehmeRoh(p) {
   userData.set(p.daten ?? p)
