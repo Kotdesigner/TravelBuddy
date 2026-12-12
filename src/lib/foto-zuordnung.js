@@ -12,12 +12,16 @@ import { t, tn } from './i18n.js'
 
 export const ORT_RADIUS_KM = 15
 
-/** Kurzer Fingerabdruck einer Zeichenkette (FNV-1a 32 Bit plus Länge). */
+/**
+ * Kurzer Fingerabdruck einer Zeichenkette (FNV-1a 32 Bit plus Länge).
+ *
+ * Seit die Fotos in ihrer eigenen Datenbank liegen (tagebuchbilder.js), steht im
+ * Eintrag `foto:<schlüssel>` statt des Bildes. Der Schlüssel darin ist genau dieser
+ * Fingerabdruck, also kommt er hier unverändert zurück: `fotoMeta` findet sein Bild weiter,
+ * und doppelte Fotos fallen weiter auf, ohne dass irgendwer das Bild dafür laden muss.
+ */
 export function fotoSchluessel(src) {
   const s = String(src || '')
-  // Seit die Fotos in ihrer eigenen Datenbank liegen (tagebuchbilder.js), steht im Eintrag
-  // `foto:<schlüssel>` statt des Bildes. Der Schlüssel darin ist genau dieser Fingerabdruck,
-  // also kommt er unverändert zurück: fotoMeta findet sein Bild weiter.
   if (s.startsWith('foto:')) return s.slice(5)
   let h = 0x811c9dc5
   // Bei großen Bildern reicht jedes n-te Zeichen plus Anfang und Ende; Länge kommt dazu.

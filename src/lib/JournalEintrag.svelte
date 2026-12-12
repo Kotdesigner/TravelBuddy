@@ -343,11 +343,20 @@
     if (await loeschFrage(t('Diesen Logbuch-Eintrag'), t('Text, Fotos, Sprachnotizen und alle Themen dieses Eintrags. Das lässt sich nicht rückgängig machen.'))) loescheJournalEintrag(eintrag.id)
   }
 
+  /**
+   * Mehrere Fotos auf einmal: In der Fotoauswahl markiert man selten nur eines, und bisher
+   * nahm die App trotzdem nur das erste. Jedes Bild wandert sofort in seinen eigenen
+   * Datensatz, im Eintrag steht nur der Verweis. Eines, das sich nicht lesen lässt, hält
+   * die anderen nicht auf.
+   */
   async function addFoto(e) {
-    const f = e.target.files?.[0]; e.target.value = ''
-    if (!f) return
-    // Das Bild wandert sofort in seinen eigenen Datensatz, im Eintrag steht nur der Verweis.
-    try { const t = await macheThumbnail(f); setKopf({ fotos: [...(eintrag.fotos || []), await legeAb(t)] }) } catch {}
+    const dateien = [...(e.target.files || [])]; e.target.value = ''
+    if (!dateien.length) return
+    const dazu = []
+    for (const f of dateien) {
+      try { dazu.push(await legeAb(await macheThumbnail(f))) } catch {}
+    }
+    if (dazu.length) setKopf({ fotos: [...(eintrag.fotos || []), ...dazu] })
   }
   function delFoto(i) {
     const weg = (eintrag.fotos || [])[i]
@@ -576,7 +585,7 @@
     </div>
   {/if}
   <div class="foto-knoepfe">
-    <label class="foto-btn">{t('📷 Foto (wird verkleinert)')}<input type="file" accept="image/*" onchange={addFoto} /></label>
+    <label class="foto-btn">{t('📷 Fotos (werden verkleinert)')}<input type="file" accept="image/*" multiple onchange={addFoto} /></label>
     <FotoImport {orte} vorgabeTag={eintrag.datum} kompakt />
   </div>
 

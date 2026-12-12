@@ -5,6 +5,8 @@
 // Home-Bildschirm-App je App. Die App kann nur zweierlei richtig machen:
 //   1. Wer ablehnt, wird nicht bei jedem Start neu belästigt.
 //   2. Wenn die Freigabe schon da ist, gar nicht erst fragen, sondern still holen.
+//   3. Und wenn dreimal nichts kam: aufhören zu fragen und stattdessen zeigen, wo man es
+//      am eigenen Gerät dauerhaft einschaltet (siehe `wegZurFreigabe`).
 //
 // Und noch etwas: Ein erster Versuch kann schiefgehen, ohne dass jemand abgelehnt hat. Im
 // Funkloch, in der Tiefgarage, direkt nach dem Start, wenn das GPS noch kalt ist. Bis hierher
@@ -30,6 +32,36 @@ const ABGELEHNT = 'standort-abgelehnt'
 // Position: Die App fragte gar nicht mehr. Das traf auf der Reise die Temperatur, die Fun
 // Facts und die Meldungen in der Nähe. Höchstens eine Nachfrage pro Woche ist zumutbar.
 const NEIN_GILT_MS = 7 * 24 * 60 * 60 * 1000
+
+// Einmal erlaubt, nie wieder fragen.
+//
+// Safari kennt die Permissions-Abfrage für den Ort nicht und meldet „prompt", auch wenn der
+// Ort längst erlaubt ist. Die App lief darum bei jedem Start in den Dialog hinein, und am
+// iPhone kam er damit jedes Mal. Sobald eine Position wirklich ankam, steht das hier: Ab
+// dann wird nur noch still geholt, nie mehr gefragt. Das Gerät selbst merkt sich die
+// Freigabe ohnehin, die App muss nur aufhören, sie neu zu erbitten.
+const ERLAUBT = 'standort-erlaubt'
+// Und wenn es nicht klappt: höchstens dreimal fragen, danach lieber erklären, wo man es
+// dauerhaft einschaltet. Dreimal denselben Dialog wegtippen und beim vierten Mal wieder:
+// das ist der Punkt, an dem eine App lästig wird.
+const FRAGEN = 'standort-fragen'
+export const MAX_FRAGEN = 3
+
+/** Kam hier schon einmal eine echte Position an? */
+export function schonErlaubt() {
+  try { return !!localStorage.getItem(ERLAUBT) } catch { return false }
+}
+function merkeErlaubt() {
+  try { localStorage.setItem(ERLAUBT, String(Date.now())); localStorage.removeItem(FRAGEN) } catch {}
+}
+export function fragenBisher() {
+  try { return Number(localStorage.getItem(FRAGEN)) || 0 } catch { return 0 }
+}
+function fragenHoch() {
+  try { localStorage.setItem(FRAGEN, String(fragenBisher() + 1)) } catch {}
+}
+/** Genug gefragt? Dann keinen Dialog mehr, sondern die Anleitung. */
+export const genugGefragt = (zahl = fragenBisher(), grenze = MAX_FRAGEN) => zahl >= grenze
 
 /** { lat, lon, genauigkeit, zeit } oder null */
 export const standort = writable(null)
@@ -63,6 +95,7 @@ function hole({ hoheGenauigkeit = false, alterMs = 300000 } = {}) {
         standortStatus.set('erlaubt')
         standortFehler.set('')
         try { localStorage.removeItem(ABGELEHNT) } catch {}
+        merkeErlaubt()
         fertig(true)
       },
       (e) => {
@@ -92,7 +125,12 @@ export async function frageStandortAn(opt) {
   if (lage !== 'bereit') { standortStatus.set(lage); return false }
   standortStatus.set('laeuft')
   try { localStorage.setItem(GEFRAGT, '1') } catch {}
-  return await hole(opt)
+  const gut = await hole(opt)
+  // Mitzählen, aber nur solange noch nie etwas ankam: Nach einer erfolgreichen Abfrage
+  // steht der Zähler ohnehin wieder auf null, und eine spätere Funkloch-Pleite soll nicht
+  // in Richtung Anleitung zählen.
+  if (!gut && !schonErlaubt()) fragenHoch()
+  return gut
 }
 
 /**
@@ -124,11 +162,19 @@ export async function starteStandort({ verzoegerungMs = 1500 } = {}) {
   }
   if (erlaubnis?.state === 'denied') { standortStatus.set('verweigert'); return false }
 
-  // Safari meldet oft „prompt“, auch wenn der Standort längst erlaubt wurde. Nur eine echte
-  // Ablehnung bleibt still, sonst fehlte die Position nach jedem Start am iPhone.
+  // Hier hat Safari nichts Brauchbares gesagt. Kam aber schon einmal eine Position an, ist
+  // die Freigabe am Gerät da: still holen, nicht fragen. Das ist der Grund, warum der
+  // Dialog bisher bei jedem Start wiederkam.
+  if (schonErlaubt()) return await mitNachfassen(hole())
+
+  // Nur eine echte Ablehnung bleibt still, sonst fehlte die Position nach jedem Start.
   let wert = null
   try { wert = localStorage.getItem(ABGELEHNT) } catch {}
   if (neinGiltNoch(wert)) return false
+
+  // Dreimal gefragt und nie etwas bekommen: ab jetzt lieber erklären, wo man es dauerhaft
+  // einschaltet, statt ein viertes Mal denselben Dialog zu zeigen.
+  if (genugGefragt()) { standortStatus.set('anleitung'); return false }
 
   await new Promise((r) => setTimeout(r, verzoegerungMs))
   return await mitNachfassen(frageStandortAn())
@@ -169,8 +215,11 @@ async function holeEinmal() {
 }
 
 /** Lohnt ein weiterer Versuch? Nur ohne Position und nur, wenn niemand abgelehnt hat. */
-export function lohntNachfassen(status, position) {
-  return !position && (status === 'fehler' || status === 'laeuft')
+export function lohntNachfassen(status, position, erlaubt = schonErlaubt()) {
+  // Nachgefasst wird nur, wenn die Freigabe schon einmal da war. Sonst zöge jeder
+  // Nachschlag einen neuen Berechtigungsdialog nach sich, und beim iPhone kommt die App
+  // oft in den Vordergrund: Man käme aus dem Wegtippen nicht mehr heraus.
+  return !position && erlaubt && (status === 'fehler' || status === 'laeuft')
 }
 
 const lohntJetzt = () => lohntNachfassen(get(standortStatus), get(standort))
@@ -203,11 +252,33 @@ function hoereZu() {
 }
 
 /** Menschenlesbarer Hinweis zum aktuellen Zustand. */
+/**
+ * Wo schaltet man den Ort dauerhaft ein? Das steht auf jedem System woanders, und eine
+ * Anleitung, die auf das falsche Gerät zeigt, hilft niemandem.
+ */
+export function wegZurFreigabe({ ua = '', platform = '', touch = 0, alsApp = false } = {}) {
+  const apple = /iPhone|iPad|iPod/.test(ua) || (platform === 'MacIntel' && touch > 1) || (/Macintosh/.test(ua) && touch > 1)
+  if (apple) {
+    return alsApp
+      ? t('Einstellungen → TravelBuddy → Standort → „Beim Verwenden der App“.')
+      : t('Einstellungen → Apps → Safari → Standort → „Fragen“ oder „Erlauben“, dann die Seite neu laden.')
+  }
+  if (/Android/.test(ua)) return t('In Chrome auf das Schloss in der Adresszeile tippen → Berechtigungen → Standort → „Zulassen“.')
+  if (/Macintosh|Mac OS X/.test(ua)) return t('Safari → Einstellungen → Websites → Ort → diese Seite auf „Erlauben“. Am Mac zusätzlich: Systemeinstellungen → Datenschutz → Ortungsdienste → Safari.')
+  return t('Im Browser auf das Schloss in der Adresszeile klicken → Standort → „Zulassen“.')
+}
+
+const hierUndJetzt = () => (typeof navigator === 'undefined' ? {} : {
+  ua: navigator.userAgent || '', platform: navigator.platform || '', touch: navigator.maxTouchPoints || 0,
+  alsApp: (navigator.standalone === true) || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches),
+})
+
 export function standortHinweis(status, fehler) {
   switch (status) {
+    case 'anleitung': return t('Der Standort kam dreimal nicht durch. So schaltest du ihn dauerhaft ein: ') + wegZurFreigabe(hierUndJetzt())
     case 'aus': return t('Dieses Gerät kann keinen Standort ermitteln.')
     case 'unsicher': return t('Standort geht nur über HTTPS. Über eine http-Adresse im WLAN blockiert der Browser die Abfrage — nach dem Hosting funktioniert es.')
-    case 'verweigert': return t('Zugriff abgelehnt. Wieder erlauben: iOS → Einstellungen → Apps → Safari → Ort · macOS → Safari → Einstellungen → Websites → Ort.')
+    case 'verweigert': return t('Zugriff abgelehnt. Wieder erlauben: ') + wegZurFreigabe(hierUndJetzt())
     case 'fehler': return fehler || t('Standort nicht ermittelbar.')
     case 'laeuft': return t('Standort wird ermittelt …')
     default: return ''

@@ -81,6 +81,8 @@
       const bilder = []
       for (const foto of tag.fotos) {
         if (abbruch) break
+        // Gleich in den eigenen Datensatz legen: der Eintrag bekommt nur den Verweis, und der
+        // trägt denselben Schlüssel, darum passt fotoMeta weiter dazu.
         try { bilder.push({ foto, src: await legeAb(await macheThumbnail(foto.file)) }) } catch { fehler++ }
         schritt = { n: schritt.n + 1, von: gesamt }
       }

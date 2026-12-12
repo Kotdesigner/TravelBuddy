@@ -17,10 +17,13 @@ const CREME = '#f4ece0'
 
 const neuesCanvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })
 
-/** Bild aus einer data-URL laden (null, wenn es nicht geht). */
+/**
+ * Bild aus einer data-URL laden (null, wenn es nicht geht).
+ *
+ * Seit V45 steht in den Tagebuch-Einträgen nur noch ein Verweis auf das Bild, nicht das Bild
+ * selbst. Hier läuft jedes Filmbild durch, also wird der Verweis genau einmal aufgelöst.
+ */
 export async function ladeBild(src) {
-  // Seit V45 steht in den Tagebuch-Einträgen nur ein Verweis, nicht das Bild selbst. Hier
-  // läuft jedes Filmbild durch, also wird der Verweis genau einmal aufgelöst.
   const quelle = istFotoVerweis(src) ? await holeBild(src) : src
   if (!quelle) return null
   return new Promise((ok) => {

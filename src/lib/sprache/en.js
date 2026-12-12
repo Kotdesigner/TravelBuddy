@@ -2744,5 +2744,13 @@ export default {
  "Mit Ort & Zeit": "With place & time",
  "Tippen zählt hoch, − nimmt den letzten Tipp zurück. Lange drücken öffnet Ort, Zeit und Foto.": "Tap to count up, − takes the last tap back. Press and hold for place, time and photo.",
  ", tippen zählt eins dazu": ", tap to add one",
- "{name}: einen Tipp zurücknehmen": "{name}: take one tap back"
+ "{name}: einen Tipp zurücknehmen": "{name}: take one tap back",
+ "📷 Fotos (werden verkleinert)": "📷 Photos (resized)",
+ "Der Standort kam dreimal nicht durch. So schaltest du ihn dauerhaft ein: ": "Location did not come through three times. Here is how to switch it on for good: ",
+ "Zugriff abgelehnt. Wieder erlauben: ": "Access denied. To allow it again: ",
+ "Einstellungen → TravelBuddy → Standort → „Beim Verwenden der App“.": "Settings → TravelBuddy → Location → “While Using the App”.",
+ "Einstellungen → Apps → Safari → Standort → „Fragen“ oder „Erlauben“, dann die Seite neu laden.": "Settings → Apps → Safari → Location → “Ask” or “Allow”, then reload the page.",
+ "In Chrome auf das Schloss in der Adresszeile tippen → Berechtigungen → Standort → „Zulassen“.": "In Chrome, tap the lock in the address bar → Permissions → Location → “Allow”.",
+ "Safari → Einstellungen → Websites → Ort → diese Seite auf „Erlauben“. Am Mac zusätzlich: Systemeinstellungen → Datenschutz → Ortungsdienste → Safari.": "Safari → Settings → Websites → Location → set this site to “Allow”. On a Mac also: System Settings → Privacy → Location Services → Safari.",
+ "Im Browser auf das Schloss in der Adresszeile klicken → Standort → „Zulassen“.": "In your browser, click the lock in the address bar → Location → “Allow”."
 }

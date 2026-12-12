@@ -67,14 +67,16 @@
       <button class="oz-btn" onclick={onOrt} disabled={ortStatus === 'laeuft'}>{t('↻ neu bestimmen')}</button>
       <!-- Die letzte bekannte Position bleibt stehen (besser als nichts), aber ein
            fehlgeschlagener Versuch darf nicht stumm verschwinden. -->
-      {#if ortStatus === 'verweigert' || ortStatus === 'fehler'}
+      {#if ortStatus === 'verweigert' || ortStatus === 'fehler' || ortStatus === 'anleitung'}
         <span class="oz-hinweis warn">⚠︎ {ortText}</span>
       {/if}
     {:else if ortStatus === 'laeuft'}
       <span class="oz-lauf">{t('📍 Standort wird ermittelt …')}</span>
     {:else}
       <span class="oz-hinweis">📍 {ortText || t('Kein Standort')}</span>
-      {#if ortStatus === 'bereit' || ortStatus === 'fehler' || ortStatus === 'verweigert'}
+      <!-- Auch nach der dritten erfolglosen Frage bleibt der Knopf: Die App hört von sich
+           aus auf zu fragen, ein ausdrücklicher Tipp darf es trotzdem jederzeit versuchen. -->
+      {#if ortStatus === 'bereit' || ortStatus === 'fehler' || ortStatus === 'verweigert' || ortStatus === 'anleitung'}
         <button class="oz-btn" onclick={onOrt}>{t('Standort freigeben')}</button>
       {/if}
     {/if}
